@@ -3,7 +3,7 @@
 import * as M from './atelje.js';
 import * as B from './balans.js';
 import { L, tal } from './i18n.js';
-import { AFFARER, PLAGG, TYG, FARGER, KANSLA, TRADGARD } from './data.js';
+import { AFFARER, PLAGG, TYG, FARGER, KANSLA, TRADGARD, rentNamn } from './data.js';
 import { KLIPP, ritaPlagg, ritaBak } from './plagg.js';
 import { KROPP, HUD, HAR, STILAR, figur, person, porträtt } from './figurer.js';
 import * as R from './rum.js';
@@ -111,7 +111,7 @@ async function hjarten() { if (!vanner.kod()) return; const s = await vanner.loo
 const giltig = (l) => { const ut = {}; for (const p of M.PLATSER) { const q = l?.[p]; if (q && PLATS[q.plagg] === p && TYG[q.tyg]) ut[p] = { plagg: q.plagg, tyg: q.tyg }; } return Object.keys(ut).length ? ut : null; };
 async function rosta() {
   const te = M.rostTema(), n = M.idag() * 10 + te.nr, traff = Math.min(0.62, 0.2 + M.A.rost.antal * 0.025), deltar = []; h('rost_start', { nr: te.nr });
-  if (vanner.kod()) { vanner.skickaLook({ dag: M.idag(), omg: te.nr, look: { jag: M.A.jag, delar: M.A.look } }); for (const q of (await vanner.looks(M.idag(), te.nr)) || []) { const l = giltig(q.look?.delar), j = q.look?.jag || {}; if (l && deltar.length < 5) deltar.push({ nr: q.nr, namn: q.namn, look: l, vem: { hud: HUD[j.hud] ? j.hud : 1, har: STILAR.includes(j.har) ? j.har : 'kort', harfarg: HAR[j.harfarg] ? j.harfarg : 'brun' } }); } }
+  if (vanner.kod()) { vanner.skickaLook({ dag: M.idag(), omg: te.nr, look: { jag: M.A.jag, delar: M.A.look } }); for (const q of (await vanner.looks(M.idag(), te.nr)) || []) { const l = giltig(q.look?.delar), j = q.look?.jag || {}; if (l && deltar.length < 5) deltar.push({ nr: q.nr, namn: rentNamn(q.namn), look: l, vem: { hud: HUD[j.hud] ? j.hud : 1, har: STILAR.includes(j.har) ? j.har : 'kort', harfarg: HAR[j.harfarg] ? j.harfarg : 'brun' } }); } }
   const riktiga = deltar.length; for (let i = 0; deltar.length < 5; i++) { const q = person(n * 37 + i * 101); deltar.push({ namn: q.namn, vem: q, look: slumpLook(n * 53 + i * 17, te, traff) }); } if (!rot) return;
   deltar.forEach((d, i) => { d.f = klaFigur(d.vem, d.look, 'r'); d.po = M.summa(M.lookPoang(Object.values(d.look), te, Math.floor(hash(n, i, 3) * 3))); d.hj = 0; });
   R0 = { te, deltar, riktiga, i: 0, n }; const e = el(`<section id="rost"><canvas id="rostc"></canvas><div class="rosttopp"><h2></h2><div class="onskerad">${temarad(te)}</div></div><div class="rostval"></div></section>`); document.body.append(e); spelaLjud('fest'); paret();

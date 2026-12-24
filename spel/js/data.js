@@ -245,3 +245,5 @@ export const BESTALLARE = [
 ];
 export const NAMN1 = ['Velvet', 'Button', 'Clover', 'Poppy', 'Linen', 'Maple', 'Biscuit', 'Willow', 'Pepper', 'Daisy', 'Copper', 'Honey', 'Misty', 'Ruby', 'Cotton', 'Juniper'];
 export const NAMN2 = ['Needle', 'Thimble', 'Stitch', 'Ribbon', 'Spool', 'Lace', 'Tweed', 'Bobbin', 'Pocket', 'Ruffle', 'Tassel', 'Hem'];
+// namn från andra spelare visas bara om de är ur listorna ovan, aldrig fri text
+export const rentNamn = (n) => { const d = String(n ?? '').split(' '); return d.length === 2 && NAMN1.includes(d[0]) && NAMN2.includes(d[1]) ? d.join(' ') : 'Button Thimble'; };
