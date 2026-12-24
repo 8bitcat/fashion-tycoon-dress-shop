@@ -1,7 +1,7 @@
 // Modehuset utan bilder, ljud och DOM: allt här går att köra i Node.
 // Tiden kommer från Date.now() och slumpen från Math.random(), så att balansagenten kan byta ut dem.
 import * as B from './balans.js';
-import { AFFARER, PLAGG, TRADGARD, INREDNING, PERSONAL, MASKINER, TYG, TYG_START, TYG_PAKET, TYG_FARG, TYG_SET, GARNERING, KANSLA, FARGER, ONSKEMAL, SALLSKAP, BESTALLARE } from './data.js';
+import { AFFARER, PLAGG, TRADGARD, INREDNING, PERSONAL, MASKINER, TYG, TYG_START, TYG_PAKET, TYG_FARG, TYG_SET, GARNERING, KANSLA, FARGER, ONSKEMAL, SALLSKAP, BESTALLARE, TEMAN, VINST, STAMMISAR, STAMMIS, egetTyg, ORTER, DJURNAMN } from './data.js';
 
 const FIL = 'fashiontycoon.spel', DYGN = 864e5;
 export let A = null;                                  // ateljén = hela sparfilen
@@ -18,7 +18,7 @@ export const KATALOG = (() => {
   const rader = [];
   AFFARER.forEach((aff, ai) => {
     const antal = { p: 1, i: 0, h: 0, m: 0 };   // det första mönstret ingår i affären
-    for (const tecken of (ai ? B.MONSTER : B.MONSTER_VIND).split(' ')) {
+    for (const tecken of (aff.gata === 2 ? B.MONSTER2 : ai ? B.MONSTER : B.MONSTER_VIND).split(' ')) {
       const n = antal[tecken]++;
       const vad = tecken === 'a' ? aff.id : tecken === 'p' ? aff.plagg[n]?.[0] : tecken === 'i' ? INREDNING[aff.id][n]?.[0] : tecken === 'h' ? PERSONAL[aff.id][n]?.[0] : tecken === 'm' ? MASKINER[n]?.[0] : String(ai);
       if (!vad) throw new Error(`katalogen: ${aff.id} saknar ${tecken}${n}`);
@@ -27,10 +27,13 @@ export const KATALOG = (() => {
   });
   B.BORD_VID.forEach((plats, k) => rader.splice(plats, 0, { typ: 'b', vad: String(k + 2), ai: rader[plats].ai, n: k, id: `b:${k + 2}` }));
   let v = B.VARDE0;
-  rader.forEach((r, nr) => { r.nr = nr; r.pris = B.avrunda(v * B.MINUT * B.minuter(nr)); r.lyft = B.LYFT[r.typ]; v *= r.lyft; });
+  const n2 = rader.findIndex((r) => AFFARER[r.ai].gata === 2);
+  rader.forEach((r, nr) => { r.nr = nr; r.pris = B.avrunda(v * B.MINUT * B.minuter(nr, nr >= n2 ? nr - n2 : null)); r.lyft = B.LYFT[r.typ]; v *= r.lyft; });
   return rader;
 })();
 const RAD = Object.fromEntries(KATALOG.map((r) => [r.id, r]));
+export const GATA2 = KATALOG.findIndex((r) => AFFARER[r.ai].gata === 2);   // så många köp är Thimble Lane
+export const gata2 = () => agerAffar(AFFARER.findIndex((a) => a.gata === 2));
 
 export function nyAtelje() {
   return {
@@ -38,14 +41,16 @@ export function nyAtelje() {
     bord: [null], bad: null, farsk: null, fardigt: 0, sytt: {}, guld: {}, uppslag: {}, fonster: {}, kunder: [], kundNr: 0, stjarnor: [0, 0, 0],
     gratisHopp: true, borta: Date.now(), pass: 0, dagar: { nr: 0, antal: 0 }, gava: { dag: 0, kort: 0 }, rusning: { dag: 0, kvar: 0, ai: 0 }, sallskap: { dag: 0, klar: 0 },
     visning: { nasta: 0, antal: 0, basta: 0 }, stil: { klassisk: 1 }, valdStil: {}, agt: {}, tx: [], erbj: { pass: 0, visat: {} }, sett: {}, guide: 0, guideKlar: false, namn: '', design: null, vanSalt: {}, ansikte: 0, jag: null, look: {}, rost: { dag: 0, n: 0, vunna: 0, antal: 0 },
+    garderob: [], tema: { v: 0, n: [0, 0, 0], sett: [], h: [0, 0, 0], klar: 0 }, vunnet: {}, stam: {}, stamDag: { dag: 0, n: 0 }, eget: [],
+    familj: { dag: 0, klar: 0 }, post: { dag: 0, n: {}, album: 0 }, fest: { v: 0, n: {}, ais: [], klar: 0 }, master: {}, marke: null, djur: null,
   };
 }
 export function ladda(L = globalThis.localStorage) {
   let d = null; try { d = JSON.parse(L?.getItem(FIL) || 'null'); } catch { d = null; }
-  A = { ...nyAtelje(), ...(d?.v === 1 ? d : {}) }; rakna(); return d?.v === 1;
+  A = { ...nyAtelje(), ...(d?.v === 1 ? d : {}) }; A.eget.forEach(egetTyg); rakna(); return d?.v === 1;
 }
 export function spara(L = globalThis.localStorage) { try { L?.setItem(FIL, JSON.stringify(A)); return true; } catch { return false; } }
-export function nollstall(fil) { A = fil || nyAtelje(); rakna(); }
+export function nollstall(fil) { A = fil || nyAtelje(); (A.eget || []).forEach(egetTyg); rakna(); }
 
 // ---------- värdet och pengarna ----------
 let varde = 1, antal = 0;
@@ -62,10 +67,10 @@ export const dolda = new Set();
 export const oppet = (f) => antal >= B.OPPNAR[f] && !dolda.has(f);
 
 // ---------- vad man äger ----------
-export const agerPlagg = (id) => (PLAGG[id]?.i === 0 && agerAffar(PLAGG[id].ai)) || !!A.har['p:' + id] || (!!PLAGG[id]?.set && !!A.agt.tradgard);
+export const agerPlagg = (id) => (PLAGG[id]?.i === 0 && agerAffar(PLAGG[id].ai)) || !!A.har['p:' + id] || (PLAGG[id]?.vinst ? !!A.vunnet[id] : !!PLAGG[id]?.set && !!A.agt.tradgard);
 export const agerAffar = (ai) => ai === 0 || !!A.har['a:' + AFFARER[ai].id];
 export const affarer = () => AFFARER.map((_, i) => i).filter(agerAffar);
-export const plaggI = (ai) => [...AFFARER[ai].plagg.map((p) => p[0]), ...TRADGARD.filter((g) => g[3] === AFFARER[ai].id).map((g) => g[0])].filter(agerPlagg);
+export const plaggI = (ai) => [...AFFARER[ai].plagg.map((p) => p[0]), ...[...TRADGARD, ...VINST].filter((g) => g[3] === AFFARER[ai].id).map((g) => g[0])].filter(agerPlagg);
 export const inredningI = (ai) => INREDNING[AFFARER[ai].id].map((x) => x[0]).filter((x) => A.har[`i:${AFFARER[ai].id}.${x}`]);
 export const personalI = (ai) => PERSONAL[AFFARER[ai].id].map((x) => x[0]).filter((x) => A.har['h:' + x]);
 export const maskinI = (ai) => MASKINER.filter((m) => A.har[`m:${AFFARER[ai].id}.${m[0]}`]).length;
@@ -85,7 +90,7 @@ export function kopSak(id) {
   ropa('kopt', r);
   if (r.typ === 'a') ropa('affar', { ai: r.ai, mynt: betala(lon(B.LON.affar), 'affar'), knappar: geKnappar(B.KNAPP.affar, 'affar') });
   for (const f of Object.keys(B.OPPNAR)) if (oppet(f) && !fore.includes(f)) ropa('oppnat', f);
-  if (allt()) ropa('allt', {});
+  if (antal === GATA2) ropa('gata', 2); if (allt()) ropa('allt', {});
   return { ok: true, r };
 }
 // nästa stora mål: nästa affär, eller det som fattas när alla är öppna
@@ -108,9 +113,81 @@ function onskan(ai, egna, mina, t) {
 export function nyKund(ai = A.affar) {
   const nr = ++A.kundNr, egna = plaggI(ai), mina = tyger(), t = oppet('trend') ? trenden() : null;
   if (nr > 3 && oppet('lagning') && Math.random() < 0.16) return { nr, ai, lagning: ur(egna), tyg: ur(mina), min: Math.floor(Math.random() * 1e6) };
-  const foljer = t && Math.random() < 0.4, { k, farg } = onskan(ai, egna, mina, foljer ? t : null), q = ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k && !A.kunder.some((x) => x.on === i));
-  return { nr, ai, on: ur(q.length ? q : ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k)), k, farg, garn: oppet('garnering') ? ur(GARN) : null, trend: !!foljer, min: Math.floor(Math.random() * 1e6) };
+  const po = nr > 3 && nastaBrev(egna, mina, ai); if (po) return { nr, ai, min: 0, ...po };
+  const st = AFFARER[ai].gata !== 2 && nastaStammis(); if (st) { const { k, farg } = onskan(ai, egna, mina, null); return { nr, ai, stam: st.id, del: A.stam[st.id]?.del || 0, k, farg, garn: oppet('garnering') ? ur(GARN) : null, min: 0 }; }
+  const foljer = t && Math.random() < 0.4, { k, farg } = onskan(ai, egna, mina, foljer ? t : null), vem = { barn: 'barn', djur: 'djur' }[AFFARER[ai].id] || 'vuxen', alla = ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k && ONSKEMAL[i].vem === vem), q = alla.filter((i) => !A.kunder.some((x) => x.on === i));
+  return { nr, ai, on: ur(q.length ? q : alla), k, farg, garn: oppet('garnering') ? ur(GARN) : null, trend: !!foljer, min: Math.floor(Math.random() * 1e6) };
 }
+// ---------- stamkunderna ----------
+export const stamOppen = (s) => oppet('stammis') && affarer().length > Math.floor(s.nr * 0.8);   // två i början, sedan fler för varje ny affär
+function nastaStammis() {
+  if (!oppet('stammis')) return null; const d = idag(); if (A.stamDag.dag !== d) A.stamDag = { dag: d, n: 0 }; if (A.stamDag.n >= B.STAM.perDag || A.kunder.some((k) => k.stam) || Math.random() > B.STAM.chans) return null;
+  const l = STAMMISAR.filter((s) => stamOppen(s) && (A.stam[s.id]?.del || 0) < 3 && d - (A.stam[s.id]?.dag ?? -99) >= B.STAM.mellan); if (!l.length) return null;
+  return l.sort((a, b) => (A.stam[a.id]?.dag ?? 1e9) - (A.stam[b.id]?.dag ?? 1e9) || a.nr - b.nr)[0];   // den som väntat längst fortsätter sin berättelse först
+}
+function stamKlar(kund, val) { const s = A.stam[kund.stam] ||= { del: 0, dag: 0, foto: [] }; s.foto[s.del] = [val.plagg, val.tyg, val.garn || 'ingen']; s.del++; s.dag = idag(); A.stamDag.n++; return { id: kund.stam, del: s.del, knappar: geKnappar(s.del === 3 ? B.STAM.sista : B.STAM.knappar, 'stammis') }; }
+
+// ---------- Ribbon Row ----------
+// brevet: en ort i taget, i tur och ordning. Postbudet står i kön med önskemålet
+function nastaBrev(egna, mina, ai) {
+  if (!oppet('post') || A.post.dag === idag() || A.kunder.some((k) => k.post != null)) return null; if (Math.random() > 0.5) return null;
+  const minst = Math.min(...ORTER.map((o) => A.post.n[o.id] || 0)), o = ORTER.find((x) => (A.post.n[x.id] || 0) === minst), b = onskan(ai, egna, mina, { k: o.k }); return { post: o.nr, k: b.k, farg: b.farg, garn: oppet('garnering') ? ur(GARN) : null };
+}
+export const frimarken = () => ORTER.filter((o) => A.post.n[o.id]).length;
+function postKlar(nr) { const o = ORTER[nr], ny = !A.post.n[o.id]; A.post.dag = idag(); A.post.n[o.id] = (A.post.n[o.id] || 0) + 1; const ut = { o, ny, knappar: geKnappar(B.POST.knappar, 'post'), mynt: betala(lon(B.POST.lon), 'post') }; if (!A.post.album && frimarken() === ORTER.length) { A.post.album = 1; ut.album = true; ut.knappar += geKnappar(B.POST.album, 'post'); } return ut; }
+// familjen: en vuxen, ett barn och en tredje sak från gränden, allt i samma färg
+export function familjen() {
+  if (!oppet('familj')) return null; const d = idag(); if (A.familj.dag !== d) { const g = affarer().filter((i) => AFFARER[i].gata !== 2 && i), nya = affarer().filter((i) => AFFARER[i].gata === 2), m = tyger(), barn = nya[0]; A.familj = { familj: 1, dag: d, klar: 0, sydda: 0, ais: [g[Math.floor(tarning(d * 23) * g.length)], barn, nya.length > 1 ? nya[1 + Math.floor(tarning(d * 29) * (nya.length - 1))] : g[Math.floor(tarning(d * 31) * g.length)]], farg: TYG[m[Math.floor(tarning(d * 37) * m.length)]].farg }; }
+  return A.familj;
+}
+export function syFamilj(val, kvalitet) {
+  const s = familjen(); if (!s || s.klar) return null; if (PLAGG[val.plagg].ai !== s.ais[s.sydda] || TYG[val.tyg].farg !== s.farg) return { ok: false };
+  const ut = { ok: true, knappar: 0, stj: stjarnorAv(kvalitet) }; s.sydda++; s.stj = (s.stj || 0) + ut.stj; bokforPlagg(val, ut.stj, ut); festRakna(val); ut.n = s.sydda;
+  if (s.sydda >= 3) { s.klar = 1; ut.klar = true; ut.mynt = betala(lon(B.FAMILJ.lon * (0.7 + 0.1 * (s.stj / 3))), 'familj'); ut.knappar += geKnappar(B.FAMILJ.knappar, 'familj'); }
+  ropa('familj', ut); return ut;
+}
+// gatufesten: varje vecka tänds en lykta per affär på gränden när man har sytt tre plagg där
+export function festen() { if (!oppet('fest')) return null; const v = vecka(); if (A.fest.v !== v) A.fest = { v, n: {}, ais: affarer().filter((i) => AFFARER[i].gata === 2), klar: 0 }; return A.fest; }
+export const lyktor = () => { const f = festen(); return f ? f.ais.filter((i) => (f.n[i] || 0) >= B.FEST.per).length : 0; };
+export const festVantar = () => { const f = festen(); return !!f && !f.klar && lyktor() === f.ais.length; };
+function festRakna(val) { const f = festen(), ai = PLAGG[val.plagg].ai; if (!f || !f.ais.includes(ai) || (f.n[ai] || 0) >= B.FEST.per) return; f.n[ai] = (f.n[ai] || 0) + 1; if (f.n[ai] === B.FEST.per) ropa('lykta', { ai, alla: festVantar() }); }
+export function hamtaFest() { if (!festVantar()) return null; A.fest.klar = 1; const ut = { mynt: betala(lon(B.FEST.lon), 'fest'), knappar: geKnappar(B.FEST.knappar, 'fest') }; ropa('fest', ut); return ut; }
+// mästarprovet: fem plagg i en affär med tre stjärnor och alla önskemål uppfyllda ger en guldsax över dörren
+function masterRakna(ai, stj, hj) { if (!oppet('master') || stj < 3 || hj.antal < hj.max || (A.master[ai] || 0) >= B.MASTER.antal) return null; A.master[ai] = (A.master[ai] || 0) + 1; if (A.master[ai] < B.MASTER.antal) return null; return { ai, mynt: betala(lon(B.MASTER.lon), 'master'), knappar: geKnappar(B.MASTER.knappar, 'master') }; }
+export const mastare = () => affarer().filter((i) => (A.master[i] || 0) >= B.MASTER.antal).length;
+// husdjuret och etiketten: bara utseende
+export function adoptera(sort) { if (!oppet('husdjur')) return false; A.djur = { sort, namn: A.djur?.namn || ur(DJURNAMN), klader: A.djur?.klader || null }; ropa('adopterat', sort); return true; }
+export function klaDjur(plagg) { if (!A.djur) return false; const s = plagg && A.sytt[plagg]; A.djur.klader = s ? { plagg, tyg: s.t, garn: s.g } : null; return true; }
+export const satMarke = (m) => { if (!oppet('marke')) return false; A.marke = { ...m }; return true; };
+
+// ---------- veckans tema ----------
+export function temat() { if (!oppet('tema')) return null; const v = vecka(); if (A.tema.v !== v) A.tema = { v, n: [0, 0, 0], sett: [], h: [0, 0, 0], klar: 0 }; return TEMAN[((v % TEMAN.length) + TEMAN.length) % TEMAN.length]; }
+export const temaMal = (t) => [B.TEMA.passar, B.TEMA.stjarnor, t.antal];
+export const passarTemat = (t, val) => t.farg.includes(TYG[val.tyg].farg) || TYG[val.tyg].k === t.k || PLAGG[val.plagg].k.includes(t.k);
+export const temaVantar = () => { const t = temat(); return !!t && temaMal(t).some((m, i) => A.tema.n[i] >= m && !A.tema.h[i]); };
+function temaRakna(val, stj, hj) {
+  const t = temat(); if (!t) return; const T = A.tema, mal = temaMal(t), fore = temaVantar(); if (passarTemat(t, val)) { T.n[0] = Math.min(mal[0], T.n[0] + 1); if (stj === 3) T.n[1] = Math.min(mal[1], T.n[1] + 1); }
+  if (t.tredje === 'hjartan') { if (hj && hj.antal === hj.max) T.n[2] = Math.min(mal[2], T.n[2] + 1); } else { const x = t.tredje === 'farger' ? TYG[val.tyg].farg : PLAGG[val.plagg].affar; if (!T.sett.includes(x)) T.sett.push(x); T.n[2] = Math.min(mal[2], T.sett.length); }
+  if (!fore && temaVantar()) ropa('temauppdrag', t);
+}
+export function hamtaTema(i) {
+  const t = temat(); if (!t || A.tema.h[i] || A.tema.n[i] < temaMal(t)[i]) return null; A.tema.h[i] = 1; const ut = { t, i, mynt: betala(lon(B.TEMA.lon), 'tema'), knappar: geKnappar(B.TEMA.knappar, 'tema') };
+  if (A.tema.h.every(Boolean) && !A.tema.klar) { A.tema.klar = 1; if (A.vunnet[t.vinst]) ut.knappar += geKnappar(B.TEMA.dubblett, 'tema'); else { A.vunnet[t.vinst] = 1; ut.vinst = t.vinst; } } ropa('tema', ut); return ut;
+}
+
+// ---------- egna tygmönster och sparade klädslar ----------
+export const egetPris = (i) => (A.eget[i] ? 0 : B.EGET[i]);
+export function sparaEget(i, { px, pal, k }) {
+  if (!oppet('eget') || i > A.eget.length || i > 2) return { ok: false }; const p = egetPris(i); if (A.knappar < p) return { ok: false, varfor: 'knappar', saknas: p - A.knappar };
+  A.knappar -= p; const forr = A.eget[i]?.id, id = `eget${i}_${Date.now().toString(36)}`, e = { id, px: [...px], pal: [...pal], k }; if (forr) { const s = JSON.parse(JSON.stringify(A).replaceAll(`"${forr}"`, `"${id}"`)); for (const n of Object.keys(A)) A[n] = s[n]; delete TYG[forr]; }
+  A.eget[i] = e; A.tyg[id] = 1; egetTyg(e, i); ropa('eget', { id, p }); return { ok: true, id, p, nytt: !forr };
+}
+const lika = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+export const garderobHar = () => A.garderob.some((q) => lika(q, A.look));
+export function sparaLook() { if (!Object.keys(A.look).length || garderobHar() || A.garderob.length >= B.GARDEROB) return false; A.garderob.unshift(JSON.parse(JSON.stringify(A.look))); return true; }
+export function taLook(i) { const l = A.garderob[i]; if (!l) return false; A.look = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(l))).filter(([, q]) => PLAGG[q.plagg] && TYG[q.tyg])); return true; }
+export const slangLook = (i) => A.garderob.splice(i, 1).length > 0;
+
 export function fyllKo(max = 3) { let nya = 0; while (A.kunder.filter((k) => k.ai === A.affar).length < max && nya < max) { A.kunder.push(nyKund()); nya++; } if (A.kunder.length > 12) A.kunder = A.kunder.filter((k) => k.ai === A.affar).slice(0, max); return nya; }
 export const kon = () => A.kunder.filter((k) => k.ai === A.affar);
 // hjärtan: rätt färg, rätt känsla och (när garneringen har öppnat) rätt garnering
@@ -140,7 +217,7 @@ export function levereraPlagg(kundNr, val, kvalitet, passform = false) {
   if (ut.tillagg.farsk && --A.farsk.kvar <= 0) A.farsk = null;
   A.kunder.splice(i, 1); A.stjarnor[stj - 1]++;
   ut.mynt = betala(!A.guideKlar && A.fardigt === 0 ? B.FORSTA_LON : B.HAND * varde * f * (1 + plus), 'plagg');
-  bokforPlagg(val, stj, ut); ropa('plagg', ut); return ut;
+  bokforPlagg(val, stj, ut); temaRakna(val, stj, h); festRakna(val); if (kund.stam) ut.stam = stamKlar(kund, val); if (kund.post != null) ut.post = postKlar(kund.post); const ma = masterRakna(kund.ai, stj, h); if (ma) ut.master = ma; ropa('plagg', ut); return ut;
 }
 export function levereraLagning(kundNr, kvalitet) {
   const i = A.kunder.findIndex((k) => k.nr === kundNr && k.lagning); if (i < 0) return null;
@@ -185,7 +262,7 @@ export function hamtaBad() { if (!A.bad || kvar(A.bad) > 0) return null; const t
 
 // ---------- modeboken ----------
 export const syttI = (ai) => AFFARER[ai].plagg.filter((p) => A.sytt[p[0]]).length;
-export const uppslagKlart = (ai) => syttI(ai) === 12 && !A.uppslag[ai];
+export const uppslagKlart = (ai) => syttI(ai) === AFFARER[ai].plagg.length && !A.uppslag[ai];
 export function hamtaUppslag(ai) { if (!uppslagKlart(ai)) return null; A.uppslag[ai] = 1; const ut = { ai, mynt: betala(lon(B.LON.uppslag), 'uppslag'), knappar: geKnappar(B.KNAPP.uppslag, 'uppslag') }; ropa('uppslag', ut); return ut; }
 
 // ---------- skyltfönstret, rusningen, gåvan, sällskapet och modevisningen ----------
@@ -224,12 +301,14 @@ export function visning(val) {
 
 // ---------- Provsalen: klä sin egen figur ur alla plagg, och omröstningen med dagens tema ----------
 // var på kroppen plagget sitter. hel = klänning eller dräkt, tar platsen för både upp och ner
-export const PLATSER = ['hatt', 'upp', 'hel', 'ner', 'ytter', 'extra', 'sko'];
+export const PLATSER = ['hatt', 'upp', 'hel', 'ner', 'ytter', 'extra', 'sko', 'smycke', 'vaska'];
 export function klaPa(plats, val) { const l = A.look; if (plats === 'hel') { delete l.upp; delete l.ner; } if (plats === 'upp' || plats === 'ner') delete l.hel; l[plats] = val; ropa('klatt', { plats, val }); }
 export const klaAv = (plats) => { delete A.look[plats]; };
 const DELAR = () => PLATSER.map((p) => A.look[p]).filter(Boolean);
 export const rostKvar = () => (!oppet('provsal') ? 0 : A.rost.dag === idag() ? Math.max(0, B.ROST_PER_DAG - A.rost.n) : B.ROST_PER_DAG);
-export function rostTema(n = A.rost.dag === idag() ? A.rost.n : 0, d = idag()) { const s = d * 11 + n * 5; return { farg: Object.keys(FARGER)[Math.floor(tarning(s * 3 + 1) * 8)], k: Object.keys(KANSLA)[Math.floor(tarning(s * 7 + 2) * 6)], nr: n }; }
+const FORSTA_TEMA = [{ farg: 'lila', k: 'mysig' }, { farg: 'bla', k: 'luft' }, { farg: 'rosa', k: 'sot' }, { farg: 'gul', k: 'glad' }];
+export function rostTema(n = A.rost.dag === idag() ? A.rost.n : 0, d = idag()) { if (!A.rost.antal && !n) return { ...FORSTA_TEMA[d % FORSTA_TEMA.length], nr: 0 };   // den första omröstningen: ett tema man redan har kläder till
+  const s = d * 11 + n * 5; return { farg: Object.keys(FARGER)[Math.floor(tarning(s * 3 + 1) * 8)], k: Object.keys(KANSLA)[Math.floor(tarning(s * 7 + 2) * 6)], nr: n }; }
 // poängen för en klädsel: känslan, färgen, hur mycket man har på sig och det man har sytt själv. Högst tio.
 export function lookPoang(delar, t, egna = 0) { const k = delar.filter((d) => PLAGG[d.plagg].k.includes(t.k) || TYG[d.tyg].k === t.k).length, f = delar.filter((d) => TYG[d.tyg].farg === t.farg).length; return { k: Math.min(3, k), farg: Math.min(3, f), hel: delar.length >= 4 ? 2 : delar.length >= 3 ? 1 : 0, egna: Math.min(2, egna) }; }
 export const minaPoang = () => lookPoang(DELAR(), rostTema(), DELAR().filter((d) => A.sytt[d.plagg]).length);
@@ -238,7 +317,8 @@ export function rostKlar(plats) { if (!rostKvar()) return null; if (A.rost.dag !
 
 // ---------- guldknapparna ----------
 export function kopTyg(id) { const p = B.TYGPRIS[id]; if (!p || A.tyg[id]) return { ok: false }; if (A.knappar < p) return { ok: false, varfor: 'knappar', saknas: p - A.knappar }; A.knappar -= p; A.tyg[id] = 1; ropa('nyttTyg', id); return { ok: true, p }; }
-export function kopStil(id) { const p = B.STILAR[id]; if (p == null || A.stil[id]) return { ok: false }; if (A.knappar < p) return { ok: false, varfor: 'knappar', saknas: p - A.knappar }; A.knappar -= p; A.stil[id] = 1; ropa('nyStil', id); return { ok: true, p }; }
+export const stilarna = () => ({ ...B.STILAR, ...(gata2() ? B.STILAR2 : {}) });
+export function kopStil(id) { const p = stilarna()[id]; if (p == null || A.stil[id]) return { ok: false }; if (A.knappar < p) return { ok: false, varfor: 'knappar', saknas: p - A.knappar }; A.knappar -= p; A.stil[id] = 1; ropa('nyStil', id); return { ok: true, p }; }
 
 // ---------- vännerna: sälja en väns plagg (en gång per vän och dag) och dricksen när en vän säljer ditt ----------
 export function saljVan(kod) { if (A.vanSalt[kod] === idag()) return 0; if (Object.values(A.vanSalt).filter((d) => d === idag()).length >= B.VANNER_PER_DAG) { A.vanSalt[kod] = idag(); return 0; } A.vanSalt[kod] = idag(); return betala(lon(B.LON.brev), 'van'); }
@@ -255,9 +335,9 @@ export function nyttPass() { A.pass++; const d = idag(); if (A.dagar.nr !== d) A
 // ---------- köpen i App Store ----------
 export function geKop(sku) {
   const k = B.KOP[sku]; if (!k) return false;
-  if (sku !== 'burk') { if (A.agt[sku]) return false; A.agt[sku] = 1; }
+  if (sku !== 'burk' && sku !== 'storburk') { if (A.agt[sku]) return false; A.agt[sku] = 1; }
   if (k.knappar) geKnappar(k.knappar, 'kop');
-  if (sku === 'forsta') { betala(Math.max(k.mynt, lon(k.minut)), 'kop'); A.tyg.prickgul = 1; }
+  if (sku === 'forsta') { betala(Math.max(k.mynt, lon(k.minut)), 'kop'); if (A.tyg.katt) geKnappar(B.TYGPRIS.katt, 'kop'); A.tyg.katt = 1; }   // har man redan köpt tyget får man knapparna tillbaka
   if (sku === 'modehus') { A.agt.bord = 1; A.agt.oga = 1; A.agt.tradgard = 1; }
   if (A.agt.tradgard) for (const t of TYG_SET) A.tyg[t] = 1;
   ropa('kopt_app', sku); return true;

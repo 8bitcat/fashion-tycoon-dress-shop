@@ -1,12 +1,22 @@
 // Människorna på Thimble Lane: kunder, personal och katten Bobbin. En figur byggs av kropp, frisyr, ansikte och
 // de kläder som ritas i plagg.js, så att varje kund kan gå ut i det spelaren har sytt.
 import { KLIPP, ritaPlagg, ritaBak, pensel, armar } from './plagg.js';
+import { KROPP_DJUR, PALSAR, djurKropp, djurHuvud } from './plagg2.js';
 import { tona, farga } from './tyg.js';
-import { TYG } from './data.js';
+import { TYG, AFFARER } from './data.js';
 const { Pix, mix, hash } = window.ARK;
 export const KROPP = { w: 54, h: 60, cx: 27, s: 0.94, hals: 30, axel: 31, axelB: 5.4, brost: 35, brostB: 4.3, midja: 39, midjaB: 3.7, hoft: 43, hoftB: 4.9, kna: 48, fot: 53, ben: 3, arm: 2.7, hand: 42, armUt: 6.7, hu: { y: 16, b: 7, h: 14 }, mark: 55 };
 // samma kropp i stort, till spegeln: pixlarna är lika stora, det är figuren som får fler
-const Z = 2.3, STOR = { ...Object.fromEntries(Object.entries(KROPP).map(([n, v]) => [n, typeof v === 'number' ? (['axelB', 'brostB', 'midjaB', 'hoftB', 'ben', 'arm', 'armUt', 's'].includes(n) ? v * Z : Math.round(v * Z)) : v])), hu: { y: Math.round(16 * Z), b: 7 * Z, h: 32 }, z: Z };
+const Z = 2.3, forstora = (K) => ({ ...Object.fromEntries(Object.entries(K).map(([n, v]) => [n, typeof v === 'number' ? (['axelB', 'brostB', 'midjaB', 'hoftB', 'ben', 'arm', 'armUt', 's'].includes(n) ? v * Z : Math.round(v * Z)) : v])), hu: { y: Math.round(K.hu.y * Z), b: K.hu.b * Z, h: Math.round(K.hu.h * Z) }, z: Z }), STOR = forstora(KROPP);
+// barnen: kortare ben, smalare axlar och ett stort huvud
+export const KROPP_BARN = { ...KROPP, s: 0.78, hals: 37, axel: 38, axelB: 4.5, brost: 41, brostB: 4, midja: 44, midjaB: 3.7, hoft: 47, hoftB: 4.3, kna: 50, armUt: 5.6, hand: 46, arm: 2.5, ben: 2.8, hu: { y: 23, b: 7, h: 14 } };
+const STORB = forstora(KROPP_BARN), STORD = { ...forstora(KROPP_DJUR), djur: 1 }; STORB.fot = 122; STORB.mark = 126;
+// kundens djur: hund, katt eller kanin. Hoppar fram i stället för att gå
+function djurFigur(f, p) {
+  const k = p.stor ? STORD : KROPP_DJUR, P = Pix(k.w, k.h), bar = p.bar && KLIPP[p.bar.plagg]?.djur ? p.bar : f.bar, sk = p.steg === 1 || p.steg === 3 ? Math.round(2 * (k.z || 1)) : 0;
+  djurKropp(P, k, f.djur, f.pals, { vift: p.vift || (p.ogon === 'glad' ? (p.steg || 0) % 2 ? 1 : -1 : 0) }); if (bar && !p.bak) ritaPlagg(P, k, bar.plagg, bar.tyg, bar.garn); djurHuvud(P, k, f.djur, f.pals, p); if (p.bak) { const h = k.hu, V = pensel(P, k), a = f.pals[0]; V.form(h.y + h.h * 0.16, h.y + h.h * 0.9, (y) => h.b * 0.92 * Math.sqrt(Math.max(0.1, 1 - ((y - h.y - h.h * 0.5) / (h.h * 0.5)) ** 2)), (x, y, n) => tona(a, n), { utanKant: 1 }); }
+  P.kontur(); let c = P.canvas(); if (sk || p.dir < 0) { const q = document.createElement('canvas'); q.width = k.w; q.height = k.h; const g = q.getContext('2d'); if (p.dir < 0) { g.translate(k.w, 0); g.scale(-1, 1); } g.drawImage(c, 0, -sk); c = q; } return c;
+}
 export const PORTRATT = { w: 66, h: 62, cx: 33, s: 2.3, bara: 'hatt', hu: { y: 19, b: 16, h: 32 } };
 export const HUD = [0xfbd8b4, 0xf2c096, 0xe0a070, 0xb87848, 0x8c5434, 0x643a28];
 export const HAR = { svart: 0x3a2a34, brun: 0x6c4028, kastanj: 0x9c5430, honung: 0xd8a04c, blond: 0xf0cc78, rod: 0xd0643c, gra: 0xb8b0ac, vit: 0xf0e8dc, rosa: 0xe88aa8, bla: 0x5a7cb8 };
@@ -53,7 +63,7 @@ function skalle(V, k, hud) { const h = k.hu; for (let j = 0; j < h.h; j++) { con
 // luggens skugga på pannan: de första hudpixlarna under håret blir en ton mörkare
 function luggskugga(P, k, hud, djup) { const hy = [0, 1].map((n) => tona(hud, n)), h = k.hu; for (let x = Math.round(k.cx - h.b); x < k.cx + h.b; x++) for (let y = h.y + 1; y < h.y + h.h * 0.46; y++) if (hy.includes(P.get(x, y)) && P.get(x, y - 1) >= 0 && !hy.includes(P.get(x, y - 1))) { for (let j = 0; j < djup; j++) if (hy.includes(P.get(x, y + j))) P.px(x, y + j, tona(hud, -1)); break; } }
 export function porträtt(f, p = {}, hatt = null) {
-  const key = 'P' + f.id + JSON.stringify([p, hatt]); if (minne.has(key)) return minne.get(key); const k = PORTRATT, P = Pix(k.w, k.h), V = pensel(P, k), hud = HUD[f.hud], dx = p.dir || 0;
+  const key = 'P' + f.id + JSON.stringify([p, hatt, f.bar]); if (minne.has(key)) return minne.get(key); if (f.djur) { const k = DJURP, P = Pix(k.w, k.h); djurKropp(P, k, f.djur, f.pals); if (f.bar) ritaPlagg(P, k, f.bar.plagg, f.bar.tyg, f.bar.garn); djurHuvud(P, k, f.djur, f.pals, p); P.kontur(); const c = P.canvas(); spara(key, c); return c; } const k = f.barn ? { ...PORTRATT, hu: { y: 21, b: 16.5, h: 30 } } : PORTRATT, P = Pix(k.w, k.h), V = pensel(P, k), hud = HUD[f.hud], dx = p.dir || 0;
   har(P, V, k, f, 0, dx, false); const plg = f.klader.find((q) => TACKER(q.id).upp) || f.klader[0] || {}, t = TYG[plg.tyg], F = t ? farga(t, 40) : (x, y, n) => tona(0xc8785c, n), KL = KLIPP[plg.id] || {}, hals = KL.topp?.hals || KL.kappa?.krage || 'rund';
   for (let y = 46; y < k.h; y++) V.R(-6, y, 12, 1, (x) => tona(hud, y < 51 ? -2 : x > k.cx + 2 ? -2 : -1));
   for (let y = 47; y < k.h; y++) { const d = y - 47, b = Math.round(Math.min(26, 8 + Math.sqrt(d) * 7.4)), op = hals === 'polo' ? -1 : ['krage', 'v', 'omlott', 'slag', 'sjal', 'sjoman'].includes(hals) ? 6.5 - d * 0.62 : ['band', 'hjarta', 'hangsel', 'enarm'].includes(hals) ? (d < 9 ? 99 : -1) : 7 - d * d * 0.16; for (let x = -b; x < b; x++) { const a = Math.abs(x + 0.5); if (a < op) { if (a < 8 + d * 1.6 && op === 99) V.L(x, y, tona(hud, x > 8 ? -1 : 0)); if (op === 99 && a > 9 && a < 14 && d > 1) V.L(x, y, F(x + 40, y, 0)); if (op !== 99 || a >= 8 + d * 1.6) continue; if (!(a > 9 && a < 14)) continue; continue; }
@@ -62,13 +72,14 @@ export function porträtt(f, p = {}, hatt = null) {
   if (KL.topp?.knapp) for (const y of [55, 60]) { V.R(-1, y, 2, 2, 0xfff4e4); V.L(0, y + 1, 0xd8c0a8); }
   skalle(V, k, hud); ansikte(V, k, f, p, dx); har(P, V, k, f, 1, dx, false); luggskugga(P, k, hud, 2); V.har = (x, y) => P.get(k.cx + x, y) >= 0; const ht = hatt || (f.hatt && { id: f.hatt[0], tyg: f.hatt[1] }); if (ht) ritaPlagg(P, k, ht.id, ht.tyg, ht.garn); P.kontur(); const c = P.canvas(); spara(key, c); return c;
 }
+const DJURP = { ...KROPP_DJUR, w: 66, h: 62, cx: 33, s: 2, z: 1.9, hals: 52, axel: 53, axelB: 11, brost: 61, brostB: 11.6, midja: 70, midjaB: 12, hoft: 80, hoftB: 14, kna: 86, fot: 92, hand: 92, arm: 6, armUt: 7, hu: { y: 19, b: 16, h: 32 } };
 const minne = new Map(), spara = (k, c) => { if (minne.size > 700) for (const n of [...minne.keys()].slice(0, 200)) minne.delete(n); minne.set(k, c); };
 
 // ---------- hela figuren. p: dir -1..1, steg 0–3 (0 = står), bak, ogon, mun, upp [-1,1] = lyfta armar, bar = {plagg,tyg,garn} ----------
-const TACKER = (id) => { const K = KLIPP[id], x = K.x || []; const hel = ['rustning', 'robot'].some((d) => x.includes(d)); return { upp: !!(K.topp || K.kappa || K.vit) || hel || x.includes('bikropp'), ner: !!(K.kjol || K.byxa) || hel, sko: !!K.sko, hatt: !!K.hatt || ['kaninhuva', 'drakhuva', 'hjalm', 'antenner', 'glaskupa', 'sloja', 'robot'].some((d) => x.includes(d)), kjol: !!K.kjol }; };
+const TACKER = (id) => { const K = KLIPP[id], x = K.x || []; const hel = ['rustning', 'robot'].some((d) => x.includes(d)); return { upp: !!(K.topp || K.kappa || K.vit) || hel || x.includes('bikropp'), ner: !!(K.kjol || K.byxa) || hel, sko: !!K.sko, hatt: !!K.hatt || ['tofs', 'rosett', 'diadem'].includes(K.smycke) || ['ankhuva', 'dinohuva','kaninhuva', 'drakhuva', 'hjalm', 'antenner', 'glaskupa', 'sloja', 'robot'].some((d) => x.includes(d)), kjol: !!K.kjol }; };
 export function figur(f, p = {}) {
-  const key = f.id + '|' + [p.dir || 0, p.steg || 0, p.bak ? 1 : 0, p.ogon, p.mun, p.upp, p.bar ? Object.values(p.bar) : 0, p.smal || 0, p.stor ? 1 : 0].join(); if (minne.has(key)) return minne.get(key);
-  const k = { ...(p.stor ? STOR : KROPP), upp: p.upp }, z = k.z || 1, n3 = Math.round(3 * z), dx = p.dir || 0, hud = HUD[f.hud], P = Pix(k.w, k.h), sw = [0, 1, 0, -1][p.steg || 0], bar = p.bar, tack = bar ? TACKER(bar.plagg) : {};
+  const key = f.id + '|' + [p.dir || 0, p.steg || 0, p.bak ? 1 : 0, p.ogon, p.mun, p.upp, p.bar ? Object.values(p.bar) : 0, p.smal || 0, p.stor ? 1 : 0, f.bar ? Object.values(f.bar) : 0].join(); if (minne.has(key)) return minne.get(key); if (f.djur) { const c = djurFigur(f, p); spara(key, c); return c; }
+  const k = { ...(f.barn ? (p.stor ? STORB : KROPP_BARN) : p.stor ? STOR : KROPP), upp: p.upp }, z = k.z || 1, n3 = Math.round(3 * z), dx = p.dir || 0, hud = HUD[f.hud], P = Pix(k.w, k.h), sw = [0, 1, 0, -1][p.steg || 0], bar = p.bar, tack = bar ? TACKER(bar.plagg) : {};
   const egna = f.klader.filter((q) => { const t = TACKER(q.id); return !((t.upp && tack.upp) || (t.ner && tack.ner && !t.upp) || (t.ner && t.upp && (tack.ner || tack.upp))); }), helt = f.klader.length === 1 && egna.length === 0;   // en klänning byts mot linne och shorts under
   const gang = (Q, delat) => { for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) { const c = Q.get(x, y); if (c < 0) continue; if (y <= k.hoft + 1 || !sw) { P.px(x, y, c); continue; } const v = (y - k.hoft) / (k.fot - k.hoft), sida = x < k.cx ? -1 : 1; if (delat) { const fram = sida === sw; P.px(x + Math.round(sw * (dx || 0.3) * v * (fram ? 1.7 : -1.7) * sida * sw), y - (fram ? Math.round(v) : 0), c); } else P.px(x + Math.round(sw * v * 0.9), y, c); } };
   const lag = (fn, delat) => { const Q = Pix(k.w, k.h), V = pensel(Q, k); V.har = (x, y) => Q.get(k.cx + x, y) >= 0; fn(Q, V); gang(Q, delat); };
@@ -101,6 +112,15 @@ export function person(n) {
   f.harfarg = gammal ? ur(['gra', 'vit']) : f.hud > 2 ? ur(['svart', 'svart', 'brun', 'bla']) : ur(['svart', 'brun', 'kastanj', 'honung', 'blond', 'rod', 'rosa']); f.sjal = ur([0x4f9a8b, 0xa8596b, 0x6c4494, 0xefb04a, 0x3d6cb8]); if (['kort', 'sidbena', 'skallig', 'spret'].includes(f.har) && r() < 0.34) f.skagg = r() < 0.5 ? 'must' : 'hel'; if (f.har === 'sjal' || ['rosa', 'bla'].includes(f.harfarg)) f.skagg = null;
   let a = ur(EGNA), b = ur(EGNA); if (f.hud > 2) { if (a === 'kakao' || a === 'tweed') a = 'smor'; if (b === 'tweed') b = 'mjolk'; } if (b === a) b = 'kakao' === a ? 'mjolk' : 'kakao'; f.klader = r() < 0.3 ? [{ id: ur(HELA), tyg: a }] : [{ id: ur(NER), tyg: b }, { id: ur(UPP), tyg: a }]; folk.set(n, f); if (folk.size > 300) folk.delete(folk.keys().next().value); return f;
 }
+// barnen i Barnkammaren och djuren i Tass & Svans
+const BARNNAMN = 'Abbe,Bea,Cosmo,Dot,Ebbe,Flora,Gigi,Hugo,Ines,Jack,Kaja,Leo,Mimi,Nora,Olle,Pippin,Rio,Siri,Tim,Ulla,Vide,Winnie,Ziggy'.split(','), BARNHAR = ['kort', 'page', 'tofsar', 'lockar', 'spret', 'svans', 'sidbena', 'flatkrans', 'afro'];
+const NAMNDJUR = 'Biscuit,Bosse,Clementine,Doris,Figaro,Gravy,Kringle,Maestro,Nugget,Olive,Pancake,Plutten,Sir Fluff,Sixten,Tofu,Waffle'.split(',');
+export function barnet(n) { const key = 'b' + n; if (folk.has(key)) return folk.get(key); let i = 0; const r = () => hash(n % 9973, ++i, 51), ur = (l) => l[Math.floor(r() * l.length) % l.length], hud = Math.floor(r() * 6), a = ur(['smor', 'himmel', 'rodull', 'grasbomull', 'pion', 'ljung']), b = ur(['denim', 'mjolk', 'kakao', 'himmel']); const f = { id: 'b' + n, barn: 1, namn: ur(BARNNAMN), hud, har: ur(BARNHAR), harfarg: hud > 2 ? ur(['svart', 'brun']) : ur(['svart', 'brun', 'kastanj', 'honung', 'blond', 'rod']), frakn: r() < 0.4, glas: r() < 0.14, sko: ur([0xe8604c, 0x5a90dc, 0xf6d050, 0x67a63e, 0x8c5a34]), klader: r() < 0.36 ? [{ id: 'hangsle', tyg: b }] : [{ id: ur(['shorts', 'byxor', 'kjol']), tyg: b }, { id: ur(['troja', 'm_huva', 'troja']), tyg: a }] }; folk.set(key, f); return f; }
+export function djuret(n) { const key = 'd' + n; if (folk.has(key)) return folk.get(key); const s = ['hund', 'hund', 'katt', 'kanin', 'kanin'][Math.floor(hash(n % 9973, 1, 61) * 5) % 5], l = PALSAR[s], f = { id: 'd' + n, djur: s, namn: NAMNDJUR[Math.floor(hash(n % 9973, 2, 61) * 16) % 16], pals: l[Math.floor(hash(n % 9973, 3, 61) * l.length) % l.length], klader: [], hud: 0 }; folk.set(key, f); return f; }
+// spelarens eget husdjur, i kläderna det har fått
+export const minDjur = (d) => ({ id: 'mitt' + d.sort, djur: d.sort, pals: PALSAR[d.sort][0], klader: [], hud: 0, namn: d.namn, bar: d.klader });
+// den som passar i affären: barn i Barnkammaren, djur i Tass & Svans, vuxna i resten
+export const kundTill = (ai, n) => ({ barn: barnet, djur: djuret }[AFFARER[ai].id] || person)(n);
 const P0 = (id, hud, har, harfarg, ner, upp, forklade, o = {}) => ({ id: 'p' + id, hud, har, harfarg, klader: upp ? [{ id: ner[0], tyg: ner[1] }, { id: upp[0], tyg: upp[1] }] : [{ id: ner[0], tyg: ner[1] }], forklade, sko: 0x5c3a34, matt: 1, ...o });
 export const FOLK = {
   du: P0('du', 1, 'knut', 'kastanj', ['kl_skjort', 'pion'], null, null, { sko: 0xa8596b }),
@@ -108,8 +128,21 @@ export const FOLK = {
   mirabel: P0('mirabel', 2, 'lang', 'rod', ['kl_lang', 'ljung'], null, null, { hatt: ['h_klocka', 'rodull'] }), knut: P0('knut', 0, 'kort', 'gra', ['byxor', 'kakao'], ['kofta', 'grasbomull'], null, { skagg: 'hel', hatt: ['h_vidfjader', 'kakao'] }), tova: P0('tova', 0, 'flatkrans', 'blond', ['kjol', 'mjolk'], ['m_lusekofta', 'rodull'], null, { frakn: 1 }), bram: P0('bram', 5, 'skallig', 'svart', ['byxor', 'kakao'], ['m_ullig', 'mjolk'], 'kakao', { skagg: 'hel' }),
   sten: P0('sten', 1, 'kort', 'svart', ['byxor', 'denim'], ['skjorta', 'himmel'], 'kakao', { skagg: 'must' }), ines: P0('ines', 2, 'page', 'brun', ['byxor', 'himmel'], ['k_regn', 'smor'], null), gus: P0('gus', 1, 'skallig', 'gra', ['byxor', 'denim'], ['skjorta', 'rodull'], 'kakao', { glas: 1, skagg: 'hel' }), lilou: P0('lilou', 3, 'tofsar', 'svart', ['hangsle', 'pion'], null, null),
   kaya: P0('kaya', 4, 'svans', 'svart', ['d_yoga', 'ljung'], null, null), otto: P0('otto', 0, 'kort', 'rod', ['d_joggare', 'grasbomull'], null, null, { skagg: 'must', hatt: ['h_keps', 'mjolk'] }), edmund: P0('edmund', 5, 'kort', 'gra', ['t_kostym', 'himmel'], null, null, { glas: 1, skagg: 'must' }), noor: P0('noor', 2, 'sjal', 'svart', ['byxor', 'kakao'], ['t_vast', 'ljung'], null, { sjal: 0x4f9a8b }),
+  tilly: P0('tilly', 1, 'svans', 'rod', ['kl_hangsel', 'himmel'], null, null, { glas: 1, frakn: 1 }), bo: P0('bo', 4, 'kort', 'svart', ['hangsle', 'grasbomull'], null, null, { skagg: 'must' }), renzo: P0('renzo', 2, 'sidbena', 'brun', ['byxor', 'kakao'], ['skjorta', 'smor'], 'kakao', { skagg: 'must' }), alva: P0('alva', 0, 'page', 'blond', ['kjol', 'denim'], ['m_polo', 'rodull'], null), opal: P0('opal', 5, 'afro', 'svart', ['kl_lang', 'ljung'], null, null, { glas: 1 }), yusra: P0('yusra', 3, 'sjal', 'svart', ['kjol', 'himmel'], ['kofta', 'pion'], null, { sjal: 0xefb04a }),
+  walter: P0('walter', 1, 'kort', 'gra', ['byxor', 'tweed'], ['m_vast', 'grasbomull'], null, { skagg: 'hel', hatt: ['h_keps', 'kakao'] }), fia: P0('fia', 2, 'tofsar', 'brun', ['hangsle', 'denim'], null, null, { frakn: 1 }), luna: P0('luna', 0, 'lang', 'bla', ['kl_a', 'himmel'], null, null), orion: P0('orion', 4, 'skallig', 'svart', ['byxor', 'denim'], ['k_ull', 'ljung'], null, { skagg: 'hel', matt: 0 }),
   zaza: P0('zaza', 4, 'lockar', 'rosa', ['kl_hangsel', 'smor'], null, null), milo: P0('milo', 1, 'spret', 'bla', ['hangsle', 'grasbomull'], null, null, { glas: 1 }), celeste: P0('celeste', 0, 'knut', 'blond', ['b_enkel', 'himmel'], null, null), hugo: P0('hugo', 3, 'sidbena', 'svart', ['t_smoking', 'mjolk'], null, null, { matt: 0 }), odette: P0('odette', 2, 'page', 'gra', ['kjol', 'kakao'], ['m_polo', 'ljung'], 'mjolk', { glas: 1 }),
 };
+
+const S0 = (id, ...a) => ({ ...P0(id, ...a), id: 's' + id, matt: 0 });
+const STAMF = {
+  alma: S0('alma', 0, 'tofsar', 'rod', ['kjol', 'grasbomull'], ['troja', 'smor'], null, { frakn: 1 }), bertil: S0('bertil', 1, 'skallig', 'gra', ['byxor', 'denim'], ['m_polo', 'mjolk'], null, { skagg: 'hel' }), cleo: S0('cleo', 4, 'afro', 'svart', ['byxor', 'kakao'], ['skjorta', 'ljung'], null, { glas: 1 }),
+  dagny: S0('dagny', 0, 'knut', 'vit', ['kjol', 'himmel'], ['kofta', 'rodull'], null, { glas: 1 }), elof: S0('elof', 1, 'kort', 'vit', ['hangsle', 'denim'], null, null, { skagg: 'hel', hatt: ['h_sol', 'smor'] }), fatima: S0('fatima', 3, 'sjal', 'svart', ['kl_lang', 'indigo'], null, null, { sjal: 0x3d5ca8 }),
+  gustav: S0('gustav', 2, 'kort', 'brun', ['byxor', 'mjolk'], ['skjorta', 'mjolk'], 'mjolk', { skagg: 'must' }), hedda: S0('hedda', 1, 'svans', 'honung', ['byxor', 'kakao'], ['k_jeans', 'grasbomull'], null, { frakn: 1 }), ivar: S0('ivar', 0, 'sidbena', 'brun', ['byxor', 'tweed'], ['m_vast', 'himmel'], null, { glas: 1 }),
+  juni: S0('juni', 5, 'lockar', 'svart', ['kl_a', 'smor'], null, null), lovis: S0('lovis', 2, 'page', 'svart', ['byxor', 'himmel'], ['t_vast', 'kakao'], null), maj: S0('maj', 0, 'page', 'vit', ['kl_skjort', 'ljung'], null, null, { glas: 1 }),
+};
+// brevbäraren Bodil lämnar postorderna
+export const BUD = S0('bud', 2, 'knut', 'honung', ['byxor', 'denim'], ['skjorta', 'himmel'], null, { frakn: 1, hatt: ['h_keps', 'rodull'] });
+export const kundFigur = (k) => STAMF[k.stam] || (k.post != null ? BUD : kundTill(k.ai, k.min));
 
 // ---------- Bobbin, katten ----------
 export function katt(lage, n = 0, vand = false) {

@@ -22,19 +22,22 @@ export const h = (n, f) => { try { st8()?.h(n, f); } catch { /* ok */ } };
 // Produkterna skapas i App Store Connect med asc/asc-iap.mjs (id io.eightbitcat.fashiontycoondressshop.<nyckel>).
 // once = engångsköp (går att återställa), annars förbrukningsköp. usd = reservpris innan App Store svarat.
 export const PRODUKTER = {
-  forsta: { usd: '$0.99', kr: 12, once: true, namn: ['First Stitch Pack', 'Första stygnet'], text: ['60 gold buttons, a purse of coins, the Ladybird Dots fabric and Bobbin the shop cat.', '60 guldknappar, en börs mynt, tyget Nyckelpigeprick och butikskatten Bobbin.'] },
+  forsta: { usd: '$0.99', kr: 12, once: true, namn: ['First Stitch Pack', 'Första stygnet'], text: ['60 gold buttons, a purse of coins, the Bobbin Print fabric and Bobbin the shop cat.', '60 guldknappar, en börs mynt, tyget Bobbintryck och butikskatten Bobbin.'] },
   modehus: { usd: '$9.99', kr: 129, once: true, namn: ['The Whole Fashion House', 'Hela modehuset'], text: ['The Extra Sewing Table, the Master\'s Eye, the Garden Party Set and 400 gold buttons.', 'Extra sybordet, Mästarögat, Trädgårdsfesten och 400 guldknappar.'] },
   bord: { usd: '$3.99', kr: 49, once: true, namn: ['Extra Sewing Table', 'Extra sybord'], text: ['One more sewing table forever, with Odette at the machine.', 'Ett sybord till för alltid, med Odette vid maskinen.'] },
   oga: { usd: '$4.99', kr: 59, once: true, namn: ['The Master\'s Eye', 'Mästarögat'], text: ['Everything you sew by hand earns 25% more, forever.', 'Allt du syr för hand ger 25 % mer, för alltid.'] },
   tradgard: { usd: '$2.99', kr: 39, once: true, namn: ['Garden Party Set', 'Trädgårdsfesten'], text: ['8 flower fabrics and 4 garments for your shops.', '8 blommiga tyger och 4 plagg till dina affärer.'] },
   burk: { usd: '$1.99', kr: 29, namn: ['Jar of Gold Buttons', 'Burk med guldknappar'], text: ['180 gold buttons for rare fabrics, shop styles and quick finishes.', '180 guldknappar till ovanliga tyger, affärsstilar och att bli klar direkt.'] },
+  storburk: { usd: '$4.99', kr: 59, namn: ['Big Jar of Gold Buttons', 'Stor burk med guldknappar'], text: ['500 gold buttons. More buttons for the money than in the small jar.', '500 guldknappar. Fler knappar för pengarna än i den lilla burken.'] },
 };
 const PFX = BUNDLE + '.';
 const TESTKOP = Q.has('testkop');
 const NP = () => plug('NativePurchases');
 export const kanKopa = () => !!NP() || TESTKOP;
-const priser = {};
+const priser = {}, prisSiffror = {};
 export const prisText = (k) => priser[k] || (NP() ? '...' : PRODUKTER[k].usd);
+// priset som ett tal, bara när App Store har svarat (eller i proven), så att paketet kan jämföras med sina delar
+export const prisTal = (k) => (TESTKOP ? PRODUKTER[k].kr : prisSiffror[k] || 0);
 // p7: ett köp visas bara när App Store har svarat med produkten (eller i proven med ?testkop=1)
 export const laddad = (k) => !!priser[k] || TESTKOP;
 let ge = () => false, harTx = () => false, sparaTx = () => {}, agt = () => false;
@@ -88,7 +91,7 @@ export function startaButik(nar){
   try { np.addListener?.('transactionUpdated', (tx) => { const k = bokfor(tx); if(k){ if(!kopPagar) h('kop', { sku: k, plats: 'sent' }); nar?.(k); } }); } catch { /* ok */ }
   np.getProducts({ productIdentifiers: Object.keys(PRODUKTER).map(k => PFX + k), productType: 'inapp', vantaTills: true })
     .then((r) => { for(const pr of r?.products || []){ const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length);
-      if(PRODUKTER[k] && pr.priceString){ priser[k] = String(pr.priceString).replace(/[\u00a0\u202f\u2009]/g, ' '); } } nar?.(null); })
+      if(PRODUKTER[k] && pr.priceString){ prisSiffror[k] = +pr.price || 0; priser[k] = String(pr.priceString).replace(/[\u00a0\u202f\u2009]/g, ' '); } } nar?.(null); })
     .catch(() => {});
   setTimeout(() => { aterstall(true).then((n) => { if(n > 0) nar?.(null); }).catch(() => {}); }, 3000);
 }
@@ -144,6 +147,14 @@ export function dela(){
   const text = L(['I run a little fashion house in Fashion Tycoon: Dress Shop. Come and sew with me!', 'Jag driver ett litet modehus i Fashion Tycoon: Dress Shop. Kom och sy med mig!']) + (kod ? ' ' + L(['My friend code: {0}', 'Min kompiskod: {0}'], kod) : '');
   if(window.flerspel8) return window.flerspel8.dela({ id: APP_STORE_ID, titel: 'Fashion Tycoon: Dress Shop', text });
   return Promise.resolve('avbruten');
+}
+
+// klädselbilden: filen skrivs till appens cache och delas med iPhones delningsruta. I webbläsaren delas eller laddas den ner.
+export async function delaBild(c){
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')), namn = 'fashion-tycoon.png', S = plug('Share'), F = plug('Filesystem'), avbruten = (e) => /abort|cancel/i.test(String(e?.name || '') + String(e?.message || e?.code || e)); if(!blob) return 'fel';
+  if(S && F){ try { const data = await new Promise((ok, nej) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = nej; r.readAsDataURL(blob); }); const { uri } = await F.writeFile({ path: namn, data, directory: 'CACHE' }); await S.share({ title: 'Fashion Tycoon', files: [uri] }); return 'ok'; } catch(e){ return avbruten(e) ? 'avbruten' : 'fel'; } }
+  try { const f = new File([blob], namn, { type: 'image/png' }); if(navigator.canShare?.({ files: [f] })){ await navigator.share({ files: [f], title: 'Fashion Tycoon' }); return 'ok'; } } catch(e){ if(avbruten(e)) return 'avbruten'; }
+  if(native()) return 'fel'; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = namn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'ok';
 }
 
 // ---------- notiser ----------
