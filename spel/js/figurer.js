@@ -92,7 +92,7 @@ export function figur(f, p = {}) {
 }
 
 // ---------- vem är kunden? allt räknas ur ett tal, så att samma kund ser likadan ut varje gång ----------
-const FORNAMN = 'Adele,Alba,Amir,Anouk,Arlo,Asta,Beatrix,Birger,Bruno,Camille,Cleo,Dario,Dolores,Edda,Elio,Elsie,Esme,Fatou,Felix,Fern,Frida,Gaston,Greta,Hana,Harald,Ida,Ingrid,Iris,Jasper,Juno,Kenji,Lars,Leila,Linus,Lola,Lucien,Luna,Mabel,Maja,Marcel,Mina,Moss,Nadia,Nils,Noa,Olga,Omar,Oona,Otis,Pablo,Pearl,Petra,Quinn,Rafi,Rosa,Rufus,Sami,Selma,Sigge,Sol,Suki,Theo,Tilde,Uma,Vera,Viggo,Wanda,Wilma,Yara,Yusuf,Zelda'.split(',');
+const FORNAMN = 'Adele,Alba,Amir,Anouk,Arlo,Asta,Beatrix,Birger,Bruno,Camille,Cleo,Dario,Dolores,Edda,Elio,Elsie,Esme,Fatou,Felix,Fern,Frida,Gaston,Greta,Hana,Harald,Ida,Ingrid,Iris,Jasper,Juno,Kenji,Lars,Leila,Linus,Lola,Lucien,Luna,Mabel,Maja,Marcel,Mina,Moss,Nadia,Nils,Noa,Olga,Omar,Oona,Otis,Pablo,Pearl,Petra,Quinn,Rafi,Rosa,Rufus,Sami,Selma,Sigge,Sol,Suki,Theo,Tilde,Uma,Vera,Viggo,Wanda,Wilma,Yara,Yusuf,Zita'.split(',');
 const UPP = ['troja', 'skjorta', 'linne', 'kofta', 'm_polo', 'm_huva'], NER = ['byxor', 'kjol', 'byxor', 'shorts', 'kjol'], HELA = ['kl_sommar', 'kl_skjort', 'kl_a', 'hangsle'], EGNA = ['grasbomull', 'himmel', 'kakao', 'ljung', 'mjolk', 'denim', 'pion', 'rodull', 'tweed', 'smor', 'sjoman'];
 const folk = new Map();
 export function person(n) {
