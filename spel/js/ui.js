@@ -1,0 +1,82 @@
+// Gränssnittets byggstenar: ikoner ritade i kod, knappar, sidor som glider upp, rutor i kö och små meddelanden.
+import { L, tal } from './i18n.js';
+import { sprite } from './rum.js';
+import { spelaLjud } from './ljud.js';
+import { tona } from './tyg.js';
+import { FARGER, KANSLA, GARNERING } from './data.js';
+export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- ikonerna, 16 × 16 bildpunkter ----------
+const GU = 0xf0b840, VI = 0xfff8ec, RO = 0xd8485c, MO = 0x5c3a44, BL = 0x5a90dc, GR = 0x67a63e, TR = 0xa46a3a, LI = 0xa078c4;
+export const FAMILJ = { rod: 0xd0483c, rosa: 0xf090ac, gul: 0xf4cc48, gron: 0x67a63e, bla: 0x5a90dc, lila: 0xa078c4, brun: 0x96643c, vit: 0xfff4e4 };
+const hj = (g, c) => { ['.11..11.', '11111111', '11111111', '11111111', '.111111.', '..1111..', '...11...'].forEach((r, j) => [...r].forEach((z, i) => z === '1' && g.R(-5 + i * 1.3, -5 + j * 1.3, 2, 2, tona(c, j < 2 && i < 3 ? 1 : i > 5 ? -1 : 0)))); };
+const stj = (g, c) => { ['.....1.....', '....111....', '....111....', '11111111111', '.111111111.', '..1111111..', '..1111111..', '.1111.1111.', '.11.....11.'].forEach((r, j) => [...r].forEach((z, i) => z === '1' && g.R(-5 + i, -5 + j, 1, 1, tona(c, i < 5 && j < 5 ? 1 : i > 7 ? -1 : 0)))); };
+export const IK = {
+  hjarta: (g) => { g.O(-3, -2, 3.4, 3.4, RO); g.O(3, -2, 3.4, 3.4, RO); for (let i = 0; i < 7; i++) g.R(-6 + i, i - 1, 13 - i * 2, 1, RO); g.R(-5, -4, 2, 1, 0xffb0b8); g.R(-5, -3, 1, 2, 0xffb0b8); },
+  galge: (g) => { g.R(0, -8, 2, 1, 0x8c8894); g.R(2, -7, 1, 2, 0x8c8894); g.R(0, -5, 2, 2, 0x8c8894); g.B(-3, -3, 7, 6, 0xe88aa0); g.R(-6, -3, 3, 3, 0xe88aa0); g.R(4, -3, 3, 3, 0xd06c88); for (let i = 0; i < 6; i++) g.R(-3 - Math.floor(i * 0.7), 3 + i, 7 + Math.floor(i * 0.7) * 2, 1, i === 5 ? 0xd06c88 : 0xe88aa0); g.R(-3, 2, 7, 1, GU); g.R(-1, 5, 1, 1, VI); g.R(2, 7, 1, 1, VI); },
+  hand: (g) => { ['...11.......','..1331......','..1331......','..1331......','..133111....','..13313311..','.1133133131.','131333333331','133333333331','.13333333331','..1333333321','...13333321.','...12222221.','...14444441.','...14444441.'].forEach((r, j) => [...r].forEach((z, i) => z !== '.' && g.R(i * 2, j * 2 - 1, 2, 2, [0, MO, 0xe8a878, 0xffd8b0, 0xd84858][z]))); },
+  mynt: (g) => { g.O(0, 0, 6, 6, GU); g.O(0, 0, 4, 4, 0xf8d468); g.R(-1, -3, 2, 6, 0xc8862c); }, knapp: (g) => { g.O(0, 0, 6, 6, 0xf8d468); g.O(0, 0, 4.4, 4.4, 0xe8a030); for (const [x, y] of [[-2, -2], [1, -2], [-2, 1], [1, 1]]) g.R(x, y, 1, 1, MO); g.R(-4, -4, 2, 1, 0xfff4c8); }, hjarta: (g) => hj(g, RO), hjarta0: (g) => hj(g, 0xd8c0a4), stjarna: (g) => stj(g, GU), stjarna0: (g) => stj(g, 0xd8c0a4),
+  katalog: (g) => { g.B(-6, -3, 12, 9, 0xe88aa0); g.R(-3, -6, 1, 4, MO); g.R(2, -6, 1, 4, MO); g.R(-3, -7, 6, 1, MO); g.R(-2, 0, 4, 3, VI); }, bord: (g) => { g.B(-6, 2, 12, 3, 0x4f9a8b); g.B(3, -5, 3, 7, 0x4f9a8b); g.B(-6, -6, 11, 4, 0x4f9a8b); g.R(-5, -2, 1, 4, MO); g.R(-1, -7, 3, 1, RO); }, gata: (g) => { g.B(-5, -1, 10, 7, 0xf4dcb0); for (let i = 0; i < 5; i++) g.R(-1 - i, -6 + i, 2 + i * 2, 1, 0xb84c40); g.R(-1, 2, 3, 4, TR); g.R(-4, 1, 2, 2, BL); }, bok: (g) => { g.B(-6, -6, 12, 12, 0xa8596b); g.R(-4, -4, 9, 9, VI); g.R(-2, -2, 5, 1, RO); g.R(-2, 0, 5, 1, 0xd8c0a4); g.R(-2, 2, 3, 1, 0xd8c0a4); g.R(3, -6, 2, 5, GU); }, mer: (g) => { for (const x of [-5, -1, 3]) for (const y of [-5, -1, 3]) g.B(x, y, 3, 3, [0xe88aa0, GU, 0x4f9a8b][(x + y + 10) / 4 % 3 | 0]); },
+  gava: (g) => { g.B(-6, -2, 12, 8, RO); g.R(-7, -4, 14, 3, 0xe8707c); g.R(-1, -4, 2, 10, GU); g.R(-4, -7, 3, 3, GU); g.R(1, -7, 3, 3, GU); }, kugge: (g) => { for (const [x, y] of [[0, -6], [0, 5], [-6, 0], [5, 0], [-4, -4], [4, 4], [-4, 4], [4, -4]]) g.R(x - 1, y - 1, 3, 3, 0x9c8c94); g.O(0, 0, 5, 5, 0xb4a4ac); g.O(0, 0, 2, 2, MO); }, las: (g) => { g.R(-3, -6, 6, 1, MO); g.R(-4, -5, 2, 5, MO); g.R(2, -5, 2, 5, MO); g.B(-5, -1, 10, 7, GU); g.R(-1, 1, 2, 3, MO); }, bock: (g) => { for (let i = 0; i < 4; i++) g.R(-6 + i, 0 + i, 2, 3, GR); for (let i = 0; i < 8; i++) g.R(-2 + i, 3 - i, 2, 3, GR); }, kryss: (g) => { for (let i = 0; i < 9; i++) { g.R(-5 + i, -5 + i, 2, 2, MO); g.R(4 - i, -5 + i, 2, 2, MO); } }, plus: (g) => { g.R(-1, -5, 3, 11, GR); g.R(-5, -1, 11, 3, GR); }, pil: (g) => { for (let i = 0; i < 6; i++) g.R(-3 + i, -6 + i, 2, 12 - i * 2, MO); },
+  klocka: (g) => { g.O(0, 0, 6, 6, VI); g.R(0, -4, 1, 5, MO); g.R(0, 0, 3, 1, MO); for (const [x, y] of [[0, -5], [0, 5], [-5, 0], [5, 0]]) g.R(x, y, 1, 1, RO); }, sax: (g) => { for (let i = 0; i < 8; i++) { g.R(-4 + i, 1 - i, 2, 2, 0xc8d0d8); g.R(3 - i, 1 - i, 2, 2, 0xa8b4bc); } g.O(-4, 4, 3, 3, RO); g.O(4, 4, 3, 3, RO); g.R(-4, 4, 1, 1, VI); g.R(4, 4, 1, 1, VI); }, nal: (g) => { for (let i = 0; i < 12; i++) g.R(-6 + i, 5 - i, 2, 1, 0xc8d0d8); for (let i = 0; i < 10; i++) g.R(-5 + i, -4 + Math.round(Math.sin(i) * 2), 1, 1, RO); }, trend: (g) => { stj(g, 0xe88aa0); g.O(0, 0, 2, 2, GU); }, visning: (g) => { g.R(-6, 0, 12, 5, GU); for (const x of [-6, -1, 4]) g.R(x, -5, 2, 6, GU); g.R(-6, 2, 12, 1, 0xc8862c); g.R(-1, 3, 2, 1, RO); g.R(-6, -6, 2, 2, RO); g.R(-1, -7, 2, 2, BL); g.R(4, -6, 2, 2, RO); }, rusning: (g) => { ['...111', '..111.', '.111..', '111111', '..111.', '.111..', '.11...', '11....'].forEach((r, j) => [...r].forEach((z, i) => z === '1' && g.R(-6 + i * 2, -7 + j * 2, 2, 2, GU))); },
+  sallskap: (g) => { for (const [x, c] of [[-5, RO], [5, BL], [0, GR]]) { g.O(x, -3 + (x ? 0 : 1), 2.4, 2.4, 0xf2c096); g.B(x - 2, 0 + (x ? 0 : 1), 5, 6, c); } }, farg: (g) => { for (let i = 0; i < 6; i++) g.R(-Math.floor(i * 0.7), -7 + i, 1 + Math.floor(i * 0.7) * 2, 1, BL); g.O(0, 2, 5, 4.4, BL); g.R(-3, 1, 1, 3, 0xc4e4ff); }, fonster: (g) => { g.B(-6, -5, 12, 11, TR); g.R(-4, -3, 8, 7, 0xa8dcf0); g.R(-2, -1, 4, 5, RO); g.R(-7, -7, 14, 3, 0xe88aa0); }, stil: (g) => { g.B(-6, -6, 10, 5, 0xe88aa0); g.R(4, -4, 2, 1, MO); g.R(5, -4, 1, 5, MO); g.R(-1, 0, 7, 1, MO); g.R(-1, 0, 1, 2, MO); g.B(-2, 2, 3, 5, TR); }, vanner: (g) => { g.O(-3, -3, 3, 3, 0xf2c096); g.B(-6, 0, 7, 6, 0xe88aa0); g.O(4, -2, 2.6, 2.6, 0xb87848); g.B(1, 1, 6, 5, 0x4f9a8b); },
+  ljud: (g) => { g.R(-6, -2, 3, 5, MO); for (let i = 0; i < 4; i++) g.R(-3 + i, -3 - i, 1, 7 + i * 2, MO); g.R(3, -2, 1, 5, RO); g.R(5, -4, 1, 9, RO); }, musik: (g) => { g.R(-2, -6, 7, 2, MO); g.R(-2, -6, 1, 10, MO); g.R(4, -6, 1, 9, MO); g.O(-3, 4, 2, 2, RO); g.O(3, 3, 2, 2, RO); }, notis: (g) => { g.O(0, -1, 4.4, 5, GU); g.R(-6, 3, 12, 2, GU); g.R(-1, 5, 2, 2, MO); g.R(0, -7, 1, 2, MO); }, dela: (g) => { g.B(-5, 0, 10, 6, VI); g.R(0, -6, 1, 8, BL); g.R(-2, -5, 5, 1, BL); g.R(-1, -6, 3, 1, BL); }, spel: (g) => { g.B(-6, -3, 12, 8, LI); g.R(-4, 0, 3, 1, VI); g.R(-3, -1, 1, 3, VI); g.R(2, -1, 1, 1, GU); g.R(4, 1, 1, 1, RO); }, hjalp: (g) => { g.O(0, 0, 6, 6, BL); g.R(-2, -4, 4, 1, VI); g.R(2, -3, 1, 2, VI); g.R(0, -1, 2, 1, VI); g.R(0, 0, 1, 2, VI); g.R(0, 3, 1, 1, VI); }, katt: (g) => { g.O(0, 1, 5.4, 4.6, 0xe89850); g.R(-5, -5, 2, 4, 0xe89850); g.R(4, -5, 2, 4, 0xe89850); g.R(-3, 0, 1, 2, MO); g.R(3, 0, 1, 2, MO); g.R(0, 2, 1, 1, RO); }, oga: (g) => { g.O(0, 0, 7, 4, VI); g.O(0, 0, 3, 3, 0x4f9a8b); g.R(0, 0, 1, 1, MO); g.R(-1, -1, 1, 1, 0xffffff); g.R(-6, -5, 12, 1, GU); }, blomma: (g) => { for (const [x, y] of [[-3, -2], [3, -2], [-2, 3], [2, 3], [0, -4]]) g.O(x, y, 2.6, 2.6, 0xf090ac); g.O(0, 0, 2, 2, GU); }, burk: (g) => { g.B(-5, -3, 10, 9, 0xb8dce4); g.R(-4, -6, 8, 3, TR); for (const [x, y] of [[-3, 3], [0, 3], [3, 3], [-2, 0], [1, 0]]) g.R(x - 1, y - 1, 2, 2, GU); }, hus: (g) => { IK.gata(g); g.R(3, -7, 3, 3, GU); }, tyg: (g) => { for (let i = 0; i < 3; i++) g.B(-6 + i, 2 - i * 4, 12 - i * 2, 4, [RO, GU, 0x4f9a8b][i]); }, guld: (g) => { g.B(-4, -5, 8, 11, GU); g.R(-1, -4, 2, 2, MO); g.R(-2, 0, 4, 1, 0xc8862c); g.R(-2, 2, 4, 1, 0xc8862c); g.R(0, -8, 1, 4, RO); },
+  k_fin: (g) => { for (let i = 0; i < 5; i++) g.R(-6 + i, -2 + i, 12 - i * 2, 1, 0x7cc4f0); g.R(-4, -4, 8, 2, 0xb4e4ff); g.R(-1, 3, 2, 1, 0x7cc4f0); g.R(-2, -3, 2, 3, 0xffffff); }, k_mysig: (g) => { g.B(-5, -2, 8, 7, 0xc8503e); g.R(3, 0, 3, 1, 0xc8503e); g.R(5, 0, 1, 3, 0xc8503e); g.R(3, 3, 3, 1, 0xc8503e); g.R(-3, -6, 1, 2, 0xb8a49c); g.R(0, -7, 1, 3, 0xb8a49c); }, k_glad: (g) => { g.O(0, 0, 6, 6, 0xf8d050); g.R(-3, -2, 1, 3, MO); g.R(2, -2, 1, 3, MO); g.R(-3, 2, 6, 1, MO); g.R(-2, 3, 4, 1, MO); }, k_tuff: (g) => { g.B(-5, -5, 10, 7, 0x7c8ca4); for (let i = 0; i < 4; i++) g.R(-4 + i, 2 + i, 8 - i * 2, 1, 0x7c8ca4); g.R(-1, -3, 2, 6, GU); g.R(-3, -1, 6, 2, GU); }, k_sot: (g) => { IK.blomma(g); }, k_luft: (g) => { for (const [y, b] of [[-4, 8], [0, 11], [4, 6]]) { g.R(-6, y, b, 2, 0x8cc8e8); g.R(-6 + b, y - 1, 1, 2, 0x8cc8e8); } },
+  g_ingen: (g) => { for (let i = 0; i < 10; i++) g.R(-5 + i, -5 + i, 1, 1, 0xb8a49c); }, g_band: (g) => { g.R(-6, -2, 12, 5, RO); g.R(-6, -2, 12, 1, 0xf07884); g.R(-6, 2, 12, 1, 0xa83040); }, g_knapp: (g) => { for (const y of [-5, 0, 5]) { g.O(0, y, 2.2, 2.2, GU); } }, g_spets: (g) => { for (let x = -6; x < 6; x++) for (let y = -3; y < 3; y++) if ((x + y) % 2 || y === -3) g.R(x, y, 1, 1, VI); for (const x of [-5, -1, 3]) g.R(x, 3, 2, 2, VI); }, g_rosett: (g) => { for (let i = 0; i < 6; i++) { g.R(-1 - i, -1 - i * 0.5, 1, 2 + i, RO); g.R(1 + i, -1 - i * 0.5, 1, 2 + i, RO); } g.R(-1, -1, 2, 3, 0xa83040); }, g_ficka: (g) => { g.B(-5, -5, 10, 9, BL); for (let i = 0; i < 4; i++) g.R(-4 + i, 4 + i * 0.5, 8 - i * 2, 1, BL); g.R(-5, -3, 10, 1, VI); }, g_blomma: (g) => IK.blomma(g), g_stjarna: (g) => stj(g, GU),
+};
+for (const [k, c] of Object.entries(FAMILJ)) IK['f_' + k] = (g) => { g.B(-6, -6, 12, 12, c); for (let i = 0; i < 12; i += 3) g.R(-6 + i, 5, 2, 2, tona(c, -1)); g.R(-4, -4, 5, 1, tona(c, 2)); };
+const url = new Map();
+export const bildUrl = (key, c) => { if (!url.has(key)) url.set(key, c.toDataURL()); return url.get(key); };
+export const ikUrl = (n) => { if (!url.has('i' + n)) url.set('i' + n, sprite('ik' + n, 20, 20, IK[n] || IK.hjalp, 10, 10).toDataURL()); return url.get('i' + n); };
+export const ik = (n, k = '') => `<img class="ik ${k}" src="${ikUrl(n)}" alt="" width="40" height="40">`;
+export const lil = (n) => ik(n, 'lil');
+// en ritad bild i dubbel storlek, som ett element
+export function bild(c, klass = '') { const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; q.style.width = c.width * 2 + 'px'; q.style.height = c.height * 2 + 'px'; q.className = 'px ' + klass; q.getContext('2d').drawImage(c, 0, 0); return q; }
+// samma bild utan tom kant
+export function putsa(c) { if (c.putsad) return c.putsad; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let a = 9999, b = 0, o = 9999, u = 0; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x); o = Math.min(o, y); u = Math.max(u, y); } const q = document.createElement('canvas'); q.width = Math.max(1, b - a + 1); q.height = Math.max(1, u - o + 1); q.getContext('2d').drawImage(c, -a, -o); c.putsad = q; return q; }
+export const fyll = (rot, namn, c, klass) => { for (const e of $$(`[data-b="${namn}"]`, rot)) e.replaceChildren(bild(c, klass)); };
+export const onske = (kund) => [[`f_${kund.farg}`, FARGER[kund.farg]], [`k_${kund.k}`, KANSLA[kund.k]], ...(kund.garn ? [[`g_${kund.garn}`, GARNERING[kund.garn]]] : [])];
+
+// ---------- knappar ----------
+export const knapp = (id, text, o = {}) => `<button class="kn ${o.k || ''}" data-do="${id}" ${o.d || ''} ${o.av ? 'data-av="1"' : ''}>${o.ik ? lil(o.ik) : ''}<span>${text}</span>${o.pris != null ? `<b class="pris">${lil(o.valuta || 'mynt')}${o.pris}</b>` : ''}</button>`;
+const gor = {}; export const nar = (o) => Object.assign(gor, o);
+export const utfor = (n, d, e) => gor[n]?.(d || {}, e);
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-do]'); if (!b) return; spelaLjud('tryck'); gor[b.dataset.do]?.(b.dataset, b, e); });
+
+// ---------- sidorna: en åt gången, stängs med krysset ----------
+let sida = null; const vidStangning = [];
+export const sidan = () => sida?.dataset.sida || null;
+export const narStangd = (f) => vidStangning.push(f);
+export function oppna(id, titel, html, efter, o = {}) {
+  const roll = sida?.dataset.sida === id ? $('.inre', sida)?.scrollTop || 0 : 0, samma = sida?.dataset.sida === id; sida?.remove();
+  sida = el(`<section class="sida ${o.k || ''} ${samma ? 'samma' : ''}" data-sida="${id}" role="dialog" aria-label="${esc(titel)}"><header><h2>${titel}</h2>${o.hoger || ''}<button class="rund" data-do="stang" aria-label="${esc(L(['Close', 'Stäng']))}">${ik('kryss')}</button></header><div class="inre">${html}</div>${o.fot ? `<footer>${o.fot}</footer>` : ''}</section>`);
+  document.body.append(sida); $('.inre', sida).scrollTop = roll; efter?.(sida); return sida;
+}
+export function stang() { if (!sida) return; sida.remove(); sida = null; for (const f of vidStangning) f(); setTimeout(nastaRuta, 250); }
+nar({ stang });
+
+// ---------- rutorna: allt som dyker upp av sig självt går genom visaRuta, en i taget och aldrig ovanpå guiden ----------
+// En ny ruta tar inte emot tryck de första 0,3 sekunderna, och mellan två rutor i kön får man spela i minst 5 sekunder.
+const ko = []; let ruta = null, fri = () => true, tidigast = 0, klickat = -9999; const LUFT = 5000;
+for (const t of ['click', 'pointerdown']) document.addEventListener(t, (e) => { if (ruta && performance.now() - ruta.t < 300 && ruta.el.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } else if (t === 'click') klickat = performance.now(); }, true);
+export const satFri = (f) => { fri = f; };
+export const rutan = () => ruta?.id || null;
+export function visaRuta(id, prio, html, o = {}) { if (ruta?.id === id || ko.some((r) => r.id === id)) return false; ko.push({ id, prio, html, egen: performance.now() - klickat < 400, ...o }); ko.sort((a, b) => b.prio - a.prio); setTimeout(nastaRuta, 60); return true; }
+export function nastaRuta() {
+  if (ruta || sida || !fri() || !ko.length) return; const T = performance.now(), nr = ko.findIndex((q) => q.egen || T >= tidigast); if (nr < 0) { setTimeout(nastaRuta, tidigast - T + 20); return; } const [r] = ko.splice(nr, 1); if (r.gall && !r.gall()) return nastaRuta(); ruta = r; r.t = T;
+  r.el = el(`<div class="skarm" data-ruta="${r.id}"><div class="ruta ${r.k || ''}" role="dialog">${typeof r.html === 'function' ? r.html() : r.html}</div></div>`); document.body.append(r.el); r.efter?.(r.el); if (r.ljud) spelaLjud(r.ljud);
+}
+export function stangRuta() { if (!ruta) return; const r = ruta; ruta = null; tidigast = performance.now() + LUFT; for (const q of ko) q.egen = false; r.el.remove(); r.stangd?.(); setTimeout(nastaRuta, 350); }
+nar({ stangruta: stangRuta });
+export const ok = (t = L(['Lovely!', 'Härligt!'])) => knapp('stangruta', t, { k: 'stor' });
+
+// ---------- små meddelanden och mynt som flyger ----------
+export function lapp(text, ikon) { $('.lapp')?.remove(); const e = el(`<div class="lapp" role="status">${ikon ? lil(ikon) : ''}<span>${text}</span></div>`); document.body.append(e); setTimeout(() => e.remove(), 2600); }
+export function flyg(ikon, fran, till, n = 7) {
+  const a = fran.getBoundingClientRect?.() || fran, b = $(till)?.getBoundingClientRect(); if (!b) return; const x0 = a.x + (a.width || 0) / 2, y0 = a.y + (a.height || 0) / 2;
+  for (let i = 0; i < n; i++) { const e = el(`<img class="flyg" src="${ikUrl(ikon)}" alt="">`); document.body.append(e); const dx = (Math.random() - 0.5) * 120, dy = -40 - Math.random() * 60; e.animate([{ transform: `translate(${x0 - 20}px,${y0 - 20}px)`, opacity: 1 }, { transform: `translate(${x0 - 20 + dx}px,${y0 - 20 + dy}px)`, opacity: 1, offset: 0.35 }, { transform: `translate(${b.x + 4}px,${b.y - 6}px)`, opacity: 0.9 }], { duration: 750 + i * 55, easing: 'ease-in-out' }).onfinish = () => { e.remove(); if (i % 3 === 0) spelaLjud(ikon === 'knapp' ? 'knapp' : 'mynt'); }; }
+}
+export const pengar = (n) => `<b class="val">${lil('mynt')}${tal(n)}</b>`, guldk = (n) => `<b class="val">${lil('knapp')}${tal(n)}</b>`;
+export const stapel = (q, text = '', k = '') => `<div class="stapel ${k}"><i style="width:${Math.round(Math.max(0, Math.min(1, q)) * 100)}%"></i><span>${text}</span></div>`;
