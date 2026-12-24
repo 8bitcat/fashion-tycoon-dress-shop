@@ -46,3 +46,13 @@ canvas, img { image-rendering: pixelated; } #scen, #duk { position: absolute; le
 .rostval { position: absolute; inset: 0; pointer-events: none; } .rostval > button { position: absolute; top: 26%; bottom: 0; width: 50%; left: 0; display: flex; align-items: flex-end; padding: 0 8px calc(var(--sb) + 24px); pointer-events: auto; } .rostval > button + button { left: 50%; } .rostval > button .kn { width: 100%; } .rostval .klarkort { pointer-events: auto; max-height: calc(100% - var(--st) - 24px); overflow-y: auto; } .rostantal { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 40px); display: flex; justify-content: center; align-items: center; font-size: 44px; color: #fff8ec; }
 .rostlista { width: 100%; display: grid; gap: 4px; } .rostlista > div { display: grid; grid-template-columns: 22px 66px 1fr auto; align-items: center; gap: 6px; height: 48px; padding: 0 8px; background: #fffaf0; clip-path: var(--h); text-align: left; font-size: 17px; overflow: hidden; } .rostlista .jag { background: #f8d4a0; font-weight: 700; } .rostlista i { height: 48px; overflow: hidden; display: grid; place-items: start center; } .rostlista i canvas { width: 66px !important; height: 62px !important; image-rendering: pixelated; margin-top: -4px; } .rostlista em { font-style: normal; font-weight: 700; } .rostlista b { display: inline-flex; align-items: center; }
 [data-sida=jag] .plats { min-height: 124px; overflow: hidden; } [data-sida=jag] .plats i, .tygrad i, .salp i { display: grid; justify-content: center; align-content: center; width: 100%; height: 100%; } .saltema .onskan { min-width: 0; } .saltema .onskan em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-height: 740px) { .saltips { bottom: auto; top: calc(var(--st) + 142px); font-size: 16px; padding: 4px 12px 7px; } }
+.saltema { flex-wrap: wrap; row-gap: 0; } .saltema > small { flex: 0 0 100%; text-align: center; font-size: 13px; line-height: 12px; color: var(--svag); }
+.syback { position: absolute; left: 12px; top: calc(var(--st) + 84px); pointer-events: auto; }
+.sida ~ .lapp { top: auto; bottom: calc(var(--sb) + 96px); }
+.sidk .ik { margin: 0 0 -1px; }
+.sidk { width: 64px; } .sidk span, #nav button span { text-overflow: clip; padding: 0 1px; }
+.plats .nm, .plats .nm > span { overflow-wrap: normal; hyphens: manual; }
+.nm { display: block; max-width: 100%; }
+.till .ik, .klarkort .hj .ik { flex: none; margin: 0; } .till { gap: 8px 16px; }
+.tona { position: fixed; z-index: 45; pointer-events: none; }

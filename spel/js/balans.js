@@ -19,7 +19,7 @@ export const KVALITET = { tva: 0.5, tre: 0.8 };      // så rak måste sömmen v
 export const HYLLA = 0.17;         // mynt per sekund och värde från kopiorna som säljs i butiken
 export const MINUT = 52;           // en minuts vanlig inkomst vid värde 1: så räknas priser och belöningar om till mynt
 // priset på sak nummer n, i minuters inkomst
-export const minuter = (n) => (n < 3 ? 1.92 + n * 0.2 : n < 20 ? 2.3 + (n - 3) * 0.16 : n < 90 ? 5 + (n - 20) * 0.046 : Math.min(9.9, 8.2 + (n - 90) * 0.019));
+export const minuter = (n) => (n < 3 ? 1.92 + n * 0.2 : n < 20 ? 2.3 + (n - 3) * 0.16 : n < 90 ? 5 + (n - 20) * 0.046 : Math.min(9.4, 8.05 + (n - 90) * 0.018));
 export const avrunda = (x) => { if (x < 60) return Math.max(1, Math.round(x)); const s = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.round(x / s) * s; };
 
 // ---------- det som läggs på ett handsytt plagg ----------

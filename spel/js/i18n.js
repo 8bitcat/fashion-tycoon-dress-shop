@@ -6,7 +6,7 @@ function valj() { const q = ren(new URLSearchParams(location.search).get('lang')
 export const LANG = valj();
 let ordbok = null; export const saknas = new Set();
 export async function laddaSprak() { document.documentElement.lang = LANG; if (LANG !== 'en' && LANG !== 'sv') try { ordbok = (await import(`./i18n/${LANG}.js`)).default; } catch { ordbok = null; } }
-export function L(par, ...varden) { if (typeof par === 'string') return par; let t = LANG === 'sv' ? par[1] : LANG === 'en' ? par[0] : ordbok?.[par[0]]; if (t == null) { saknas.add(par[0]); t = par[0]; } return varden.length ? t.replace(/\{(\d)\}/g, (_, i) => varden[i] ?? '') : t; }
+export function L(par, ...varden) { if (typeof par === 'string') return par; let t = LANG === 'sv' ? par[1] : LANG === 'en' ? par[0] : ordbok?.[par[0]]; if (t == null) { saknas.add(par[0]); t = par[0]; } t = t.replace(/(\d) %/g, '$1\u00a0%'); return varden.length ? t.replace(/\{(\d)\}/g, (_, i) => varden[i] ?? '') : t; }
 export function bytSprak(s) { try { localStorage.setItem(NYCKEL, s); } catch { /* spärrat */ } location.reload(); }
 const gruppen = (n) => { try { return n.toLocaleString(LANG === 'nb' ? 'nb-NO' : LANG); } catch { return String(n); } };
 const STEG = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj', 'ak', 'al', 'am', 'an', 'ao', 'ap', 'aq'];

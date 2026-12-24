@@ -52,9 +52,11 @@ export const narStangd = (f) => vidStangning.push(f);
 export function oppna(id, titel, html, efter, o = {}) {
   const roll = sida?.dataset.sida === id ? $('.inre', sida)?.scrollTop || 0 : 0, samma = sida?.dataset.sida === id; sida?.remove();
   sida = el(`<section class="sida ${o.k || ''} ${samma ? 'samma' : ''}" data-sida="${id}" role="dialog" aria-label="${esc(titel)}"><header><h2>${titel}</h2>${o.hoger || ''}<button class="rund" data-do="stang" aria-label="${esc(L(['Close', 'Stäng']))}">${ik('kryss')}</button></header><div class="inre">${html}</div>${o.fot ? `<footer>${o.fot}</footer>` : ''}</section>`);
-  document.body.append(sida); $('.inre', sida).scrollTop = roll; efter?.(sida); return sida;
+  document.body.append(sida); passa('.sida .nm', 14); passa('.sida .flik span', 17); $('.inre', sida).scrollTop = roll; efter?.(sida); return sida;
 }
-export function stang() { if (!sida) return; sida.remove(); sida = null; for (const f of vidStangning) f(); setTimeout(nastaRuta, 250); }
+// det som stängs tonar bort på 0,2 s: en tom yta i samma färg och storlek, som aldrig tar emot tryck
+export function tonaBort(e) { const b = e?.getBoundingClientRect(); if (!b?.width) return; const s = getComputedStyle(e), o = el('<div class="tona"></div>'); o.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px;background:${s.backgroundColor}`; document.body.append(o); o.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(12px)' }], { duration: 180, easing: 'steps(6)' }).onfinish = () => o.remove(); setTimeout(() => o.remove(), 400); }
+export function stang() { if (!sida) return; tonaBort(sida); sida.remove(); sida = null; for (const f of vidStangning) f(); setTimeout(nastaRuta, 250); }
 nar({ stang });
 
 // ---------- rutorna: allt som dyker upp av sig självt går genom visaRuta, en i taget och aldrig ovanpå guiden ----------
@@ -64,11 +66,13 @@ for (const t of ['click', 'pointerdown']) document.addEventListener(t, (e) => { 
 export const satFri = (f) => { fri = f; };
 export const rutan = () => ruta?.id || null;
 export function visaRuta(id, prio, html, o = {}) { if (ruta?.id === id || ko.some((r) => r.id === id)) return false; ko.push({ id, prio, html, egen: performance.now() - klickat < 400, ...o }); ko.sort((a, b) => b.prio - a.prio); setTimeout(nastaRuta, 60); return true; }
+// krymper en text som inte får plats, ett steg i taget, aldrig under 10 punkter
+export function passa(val, bas) { for (const e of $$(val)) { let z = bas; e.style.fontSize = ''; while (e.scrollWidth > e.clientWidth && z > 10) e.style.fontSize = --z + 'px'; if (z < bas && z > 10) e.style.fontSize = --z + 'px'; if (e.scrollWidth > e.clientWidth) e.style.overflowWrap = 'anywhere'; } }
 export function nastaRuta() {
   if (ruta || sida || !fri() || !ko.length) return; const T = performance.now(), nr = ko.findIndex((q) => q.egen || T >= tidigast); if (nr < 0) { setTimeout(nastaRuta, tidigast - T + 20); return; } const [r] = ko.splice(nr, 1); if (r.gall && !r.gall()) return nastaRuta(); ruta = r; r.t = T;
   r.el = el(`<div class="skarm" data-ruta="${r.id}"><div class="ruta ${r.k || ''}" role="dialog">${typeof r.html === 'function' ? r.html() : r.html}</div></div>`); document.body.append(r.el); r.efter?.(r.el); if (r.ljud) spelaLjud(r.ljud);
 }
-export function stangRuta() { if (!ruta) return; const r = ruta; ruta = null; tidigast = performance.now() + LUFT; for (const q of ko) q.egen = false; r.el.remove(); r.stangd?.(); setTimeout(nastaRuta, 350); }
+export function stangRuta() { if (!ruta) return; const r = ruta; ruta = null; tidigast = performance.now() + LUFT; for (const q of ko) q.egen = false; tonaBort($(".ruta", r.el)); r.el.remove(); r.stangd?.(); setTimeout(nastaRuta, 350); }
 nar({ stangruta: stangRuta });
 export const ok = (t = L(['Lovely!', 'Härligt!'])) => knapp('stangruta', t, { k: 'stor' });
 

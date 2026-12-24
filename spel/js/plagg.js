@@ -267,7 +267,7 @@ let KLIPPNU = {};
 export function ritaPlagg(P, k, id, tygId, garn = 'ingen') {
   const K0 = KLIPP[id], t = typeof tygId === 'object' ? tygId : TYG[tygId], F = farga(t, k.fot || k.h); if (!K0 || !t) return; KLIPPNU = K0;
   const V = pensel(P, k); V.P = P; V.har = (x, y) => P.get(k.cx + x, y) >= 0; V.kappaTackt = !!K0.kappa?.oppen;
-  if (k.bara === 'sko') { storSko(P, 26, 40, K0.sko, t, F, 1); storSko(P, 12, 48, K0.sko, t, F); rGarn(P, { ...k }, { ...V }, garn, t, K0); return; }
+  if (k.bara === 'sko') { if (!k.en) storSko(P, 26, 40, K0.sko, t, F, 1); storSko(P, 12, 48, K0.sko, t, F); rGarn(P, { ...k }, { ...V }, garn, t, K0); return; }
   if (k.bara === 'hatt') { rHatt(P, k, V, K0.hatt, t, F); rGarn(P, k, V, garn, t, K0); return; }
   if (K0.vit) { const w = (x, y, n) => tona(VIT, Math.max(-1, n)); rTopp(P, k, V, T(K0.kappa || K0.topp ? 'lang' : 'kort', 'krage', 'hoft'), { farg: 'bla', a: '#fff4e4', b: '#ffffff', m: 'slat' }, w); }
   if (K0.under) rTopp(P, k, V, T('kort', 'rund', 'midja'), { farg: 'bla', b: '#ffffff', a: '#fff4e4', m: 'slat' }, (x, y, n) => tona(VIT, Math.max(-1, n)));
@@ -294,7 +294,7 @@ export function ritaDocka(P, k, stativ = true, o = {}) {
 const cache = new Map();
 // färdig canvas: provdockan (eller bara plagget) i valt tyg. Sparas, så att listor går fort
 export function plaggBild(id, tyg, garn = 'ingen', o = {}) {
-  const nyckel = [id, tyg, garn, o.utan ? 1 : 0, o.stor || 1].join('|'); if (cache.has(nyckel)) return cache.get(nyckel);
-  let k = dockaFor(id); if (o.stor && o.stor !== 1) k = storre(k, o.stor); const P = Pix(k.w, k.h); ritaBak(P, k, id, tyg); if (!o.utan) { const x = KLIPP[id].x || []; ritaDocka(P, k, true, { ben: x.includes('strumpor') || x.includes('benvarmare'), armar: x.includes('handskar') }); } ritaPlagg(P, k, id, tyg, garn); P.kontur(); const c = P.canvas(); if (cache.size > 260) cache.delete(cache.keys().next().value); cache.set(nyckel, c); return c;
+  const nyckel = [id, tyg, garn, o.utan ? 1 : 0, o.stor || 1, o.en ? 1 : 0].join('|'); if (cache.has(nyckel)) return cache.get(nyckel);
+  let k = dockaFor(id); if (o.stor && o.stor !== 1) k = storre(k, o.stor); if (o.en) k = { ...k, en: 1 }; const P = Pix(k.w, k.h); ritaBak(P, k, id, tyg); if (!o.utan) { const x = KLIPP[id].x || []; ritaDocka(P, k, true, { ben: x.includes('strumpor') || x.includes('benvarmare'), armar: x.includes('handskar') }); } ritaPlagg(P, k, id, tyg, garn); P.kontur(); const c = P.canvas(); if (cache.size > 260) cache.delete(cache.keys().next().value); cache.set(nyckel, c); return c;
 }
 export { pensel, armar };

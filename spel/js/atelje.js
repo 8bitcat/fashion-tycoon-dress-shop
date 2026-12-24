@@ -99,12 +99,17 @@ export function nastaMal() {
 // ---------- kunderna ----------
 const GARN = Object.keys(GARNERING).slice(1);
 export function trenden(v = vecka()) { return { farg: Object.keys(FARGER)[Math.floor(tarning(v * 31) * 8)], k: Object.keys(KANSLA)[Math.floor(tarning(v * 47 + 5) * 6)] }; }
+// alla önskemål går att uppfylla med det man äger, och samma önskemål kommer inte två gånger i rad
+let sistOnskan = '';
+function onskan(ai, egna, mina, t) {
+  const ks = new Set(egna.flatMap((p) => PLAGG[p].k)), par = [], sedd = new Set(); for (const x of mina) for (const k of new Set([...ks, TYG[x].k])) { const n = k + TYG[x].farg; if (!sedd.has(n)) { sedd.add(n); par.push({ k, farg: TYG[x].farg, n }); } }
+  const upptagna = new Set([sistOnskan, ...A.kunder.filter((q) => q.ai === ai).map((q) => q.k + q.farg)]), fria = par.filter((q) => !upptagna.has(q.n)), bas = fria.length ? fria : par, traff = t ? bas.filter((q) => q.k === t.k || q.farg === t.farg) : [], v = ur(traff.length ? traff : bas); sistOnskan = v.n; return v;
+}
 export function nyKund(ai = A.affar) {
   const nr = ++A.kundNr, egna = plaggI(ai), mina = tyger(), t = oppet('trend') ? trenden() : null;
-  const kanslor = [...new Set([...egna.flatMap((p) => PLAGG[p].k), ...mina.map((x) => TYG[x].k)])], farger = [...new Set(mina.map((x) => TYG[x].farg))];
   if (nr > 3 && oppet('lagning') && Math.random() < 0.16) return { nr, ai, lagning: ur(egna), tyg: ur(mina), min: Math.floor(Math.random() * 1e6) };
-  const foljer = t && Math.random() < 0.4, k = foljer && kanslor.includes(t.k) ? t.k : ur(kanslor), q = ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k && !A.kunder.some((x) => x.on === i));
-  return { nr, ai, on: ur(q.length ? q : ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k)), k, farg: foljer && farger.includes(t.farg) ? t.farg : ur(farger), garn: oppet('garnering') ? ur(GARN) : null, trend: !!foljer, min: Math.floor(Math.random() * 1e6) };
+  const foljer = t && Math.random() < 0.4, { k, farg } = onskan(ai, egna, mina, foljer ? t : null), q = ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k && !A.kunder.some((x) => x.on === i));
+  return { nr, ai, on: ur(q.length ? q : ONSKEMAL.map((_, i) => i).filter((i) => ONSKEMAL[i].k === k)), k, farg, garn: oppet('garnering') ? ur(GARN) : null, trend: !!foljer, min: Math.floor(Math.random() * 1e6) };
 }
 export function fyllKo(max = 3) { let nya = 0; while (A.kunder.filter((k) => k.ai === A.affar).length < max && nya < max) { A.kunder.push(nyKund()); nya++; } if (A.kunder.length > 12) A.kunder = A.kunder.filter((k) => k.ai === A.affar).slice(0, max); return nya; }
 export const kon = () => A.kunder.filter((k) => k.ai === A.affar);
