@@ -35,7 +35,7 @@ export function farga(t, H = 60) {
     case 'guld': return ut((x, y) => { const d = (x * 3 + y * 2) % 17; return d < 3 ? b : hash(x, y, 5) > 0.95 ? 0xffffff : d > 12 ? [a, -1] : a; });
     case 'regnb': return ut((x, y) => REGN[Math.floor(y / 3) % 6]);
     case 'fjall': return ut((x, y) => { const r = Math.floor(y / 4) % 2, i = (x + r * 3) % 6, j = y % 4; return j === 3 && i > 0 && i < 5 ? b : j < 3 && i === 0 ? [a, -1] : a; });
-    default: return ut(() => a);
+    default: { const vv = mix(a, b, 0.22), lj = mix(a, 0xfff4d8, 0.1); return ut((x, y) => { const q = (x + y * 2) % 6; return q === 0 ? vv : q === 3 && y % 2 ? lj : a; }); }
   }
 }
 export const enfarg = (c) => (x, y, n = 0) => tona(c, n);

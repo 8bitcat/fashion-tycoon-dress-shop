@@ -75,7 +75,10 @@ function pensel(P, k) {
         const u = (x + 0.5 - v) / n; if (o.hal && o.hal(x + 0.5 - k.cx, j)) continue;
         let t = u < 0.13 ? 1 : u > 0.86 ? -2 : u > 0.68 ? -1 : 0;
         if (o.veck) { const f = Math.abs(u - 0.5) * 2, q = Math.floor(u * o.veck * 2); if (q % 2 && (j - y0) / Math.max(1, y1 - y0) > 0.18 + 0.2 * (q % 3)) t = f > 0.75 && u > 0.5 ? -2 : -1; else if (!(q % 2) && u > 0.68) t = 0; }
-        if (j === y1 && !o.utanKant) t = Math.min(t, -1); if (j === y0 && o.linning) t = -1;
+        if (o.veck) { const q = u * o.veck * 2, r = q - Math.floor(q), d = (j - y0) / Math.max(1, y1 - y0); if (!(Math.floor(q) % 2) && r * n / (o.veck * 2) < 1 && d > 0.25 && u < 0.7 && u > 0.1) t = 1; }   // ljus kam bredvid varje veck
+        else if (n > 13 && y1 - y0 > 12) { const d = (j - y0) / (y1 - y0), sned = u + (d - 0.62) * 0.55; if (d > 0.3 && d < 0.9 && t === 0 && ((sned > 0.3 && sned < 0.3 + 1.2 / n) || (d > 0.55 && sned > 0.52 && sned < 0.52 + 1.2 / n))) t = -1; else if (u > 0.17 && u < 0.17 + 2 / n && d > 0.12 && d < 0.55) t = 1; }   // drag i tyget
+        if (!o.utanKant && n > 16 && j === y1 - 2 && t === 0) t = x % 3 ? 0 : -1;   // stickningen i fållen
+        if (j === y1 && !o.utanKant) t = Math.min(t, -1) - (u > 0.68 ? 1 : 0); if (j === y0 && o.linning) t = -1;
         P.px(x, j, farg(x, j, t));
       }
     }
@@ -91,7 +94,7 @@ function armar(P, k, V, typ, farg, vid = 0, mudd = 0) {
     let b = k.arm / 2 + 0.35 * s + vid * 0.22 * s; if (typ === 'puff') b += Math.sin(q * Math.PI) * 1.7 * s; if (typ === 'vid') b += q * 1.1 * s; if (typ === 'klock') b += q * q * 2 * s; if (y === Math.round(y0)) b -= 0.6 * s;
     if (mudd && y > y1 - s) b -= 0.3 * s;
     const x0 = Math.round(k.cx + sida * mitt - b), x1 = Math.round(k.cx + sida * mitt + b);
-    for (let x = x0; x < x1; x++) { const w = (x + 0.5 - x0) / (x1 - x0); let t = w < 0.25 ? (sida < 0 ? 1 : 0) : w > 0.72 ? (sida < 0 ? -1 : -2) : sida > 0 ? -1 : 0; if (y === y1) t = -1; if (mudd && y > y1 - s) t = (x + y) % 2 ? -1 : -2; P.px(x, ry, farg(x, y, t)); }
+    for (let x = x0; x < x1; x++) { const w = (x + 0.5 - x0) / (x1 - x0); let t = w < 0.25 ? (sida < 0 ? 1 : 0) : w > 0.72 ? (sida < 0 ? -1 : -2) : sida > 0 ? -1 : 0; if (s > 1.5 && w > 0.42 && w < 0.42 + 1.4 / (x1 - x0) && Math.abs(q - 0.55) < 0.16 && typ !== 'puff') t = -1; if (y === y1) t = -1; if (mudd && y > y1 - s) t = (x + y) % 2 ? -1 : -2; P.px(x, ry, farg(x, y, t)); }
   }
 }
 const krageVit = (k, V, c, y0) => { const s = k.s; for (const d of [-1, 1]) for (let j = 0; j < Math.round(2 * s); j++) for (let i = 0; i < Math.round(1.9 * s) - j * 0.6; i++) V.L(d < 0 ? -1 - i - Math.round(j * 0.4) : i + Math.round(j * 0.4), y0 + j, c(k.cx, y0, d < 0 ? 1 : 0)); };
@@ -286,10 +289,11 @@ export function ritaDocka(P, k, stativ = true, o = {}) {
   const z = k.z || 1, r = (n) => Math.round(n * z), V = pensel(P, k), lin = (x, y, n) => tona(0xe4c8a0, n);
   if (k.bara === 'sko') { for (let y = 0; y < 5; y++) for (let x = 4; x < 80; x++) P.px(x, 49 + y, tona(y ? 0xa46a3a : 0xe8b878, x > 70 ? -1 : 0)); return; }
   if (k.bara === 'hatt') { const h = k.hu; for (let j = 0; j < h.h; j++) { const q = j / h.h, b = h.b * (q < 0.55 ? Math.sqrt(Math.max(0.05, 1 - ((q - 0.5) / 0.52) ** 2)) : 1 - (q - 0.55) ** 2 * 1.9); for (let x = Math.round(-b); x < b; x++) V.L(x, Math.round(h.y + j), lin(k.cx + x, 0, x < -b * 0.6 ? 1 : x > b * 0.62 ? -2 : x > b * 0.3 ? -1 : 0)); } V.R(-r(6), h.y + h.h, r(12), r(12), (x, y) => lin(x, y, x > k.cx + 2 ? -2 : 0)); V.R(-r(13), h.y + h.h + r(12), r(26), r(5), (x, y) => tona(0xa46a3a, y === h.y + h.h + r(12) ? 1 : -1)); for (const q of [-1, 1]) { V.R(q < 0 ? -r(10) : r(4), h.y + r(21), r(6), 1, 0x9c6c50); V.R(q < 0 ? -r(10) : r(9), h.y + r(20), 1, 1, 0x9c6c50); } V.R(-r(3), h.y + r(28), r(6), 1, 0xc8785c); return; }
-  if (stativ) { V.R(-1, k.hoft, r(3), k.fot - k.hoft + 6, (x) => tona(0xa46a3a, x < k.cx ? 1 : -1)); for (const q of [-1, 1]) for (let i = 0; i < r(13); i++) V.R(q < 0 ? -i - 1 : i, Math.round(k.fot + 5 + i * 0.5), 1, r(3), tona(0x7c4a2a, q < 0 ? 1 : 0)); }
-  V.form(k.hals - 1, k.axel, (y) => 3.4 * z + Math.max(0, y - k.hals) * 1.1, lin); V.form(k.axel, k.hoft + 5, (y) => V.kropp(Math.min(y, k.hoft)) - (y < k.axel + 2 ? z : 0), lin); for (let y = k.axel; y < k.hoft + 5; y++) V.L(0, y, tona(0xe4c8a0, -1)); if (o.ben) for (const q of [-1, 1]) for (let y = k.hoft + 4; y < k.fot; y++) V.R(Math.round(q * k.hoftB * 0.52 - 2.5 * z), y, r(5), 1, (x) => tona(0xe4c8a0, x > k.cx + q * k.hoftB * 0.52 ? -1 : 0)); if (o.armar) armar(P, k, V, 'lang', lin, -0.6);
+  if (stativ) { V.R(-r(2), k.hoft, r(4), k.fot - k.hoft + 6, (x) => tona(0xa46a3a, x < k.cx - z ? 1 : x >= k.cx + z ? -2 : x >= k.cx ? -1 : 0)); for (const yy of [k.hoft + r(12), k.fot - r(6)]) { V.R(-r(3), yy, r(6), r(3), (x, y) => tona(0xf0c84c, y === yy ? 2 : x > k.cx + z ? -2 : 0)); }
+    for (const q of [-1, 1]) for (let i = 0; i < r(14); i++) { const u = i / r(14), yy = Math.round(k.fot + 1 + u * u * 10 * z); V.R(q < 0 ? -i - 1 : i, yy, 1, r(3), (x, y) => tona(0x8c5a34, y === yy ? 1 : y > yy + 1 ? -2 : q > 0 ? -1 : 0)); } V.R(-r(1), k.fot + 4, r(2), r(9), (x) => tona(0x8c5a34, x < k.cx ? 0 : -2)); for (const q of [-r(15), r(13)]) V.R(q, k.fot + r(11), r(2), r(3), 0xf0c84c); }
+  V.form(k.hals - 1, k.axel, (y) => 3.4 * z + Math.max(0, y - k.hals) * 1.1, lin); V.form(k.axel, k.hoft + 5, (y) => V.kropp(Math.min(y, k.hoft)) - (y < k.axel + 2 ? z : 0), lin); for (let y = k.axel; y < k.hoft + 5; y++) { V.L(0, y, tona(0xe4c8a0, y % 4 === 0 ? 1 : -1)); if (y > k.brost) for (const q of [-1, 1]) V.L(Math.round(q * k.midjaB * 0.62), y, tona(0xe4c8a0, y % 3 ? -1 : 0)); } V.R(-Math.round(k.midjaB), k.midja, Math.round(k.midjaB * 2), 1, tona(0xe4c8a0, -2)); V.R(-Math.round(k.hoftB), k.hoft + 5, Math.round(k.hoftB * 2), r(1), 0xa46a3a); if (o.ben) for (const q of [-1, 1]) for (let y = k.hoft + 4; y < k.fot; y++) V.R(Math.round(q * k.hoftB * 0.52 - 2.5 * z), y, r(5), 1, (x) => tona(0xe4c8a0, x > k.cx + q * k.hoftB * 0.52 ? -1 : 0)); if (o.armar) armar(P, k, V, 'lang', lin, -0.6);
   if (k.huvudet) { const h = k.hu; for (let j = 0; j < h.h; j++) { const q = j / h.h, b = h.b * (q < 0.55 ? Math.sqrt(Math.max(0.05, 1 - ((q - 0.5) / 0.52) ** 2)) : 1 - (q - 0.55) ** 2 * 1.6); for (let x = Math.round(-b); x < b; x++) V.L(x, h.y + j, lin(k.cx + x, 0, x < -b * 0.6 ? 1 : x > b * 0.62 ? -2 : x > b * 0.3 ? -1 : 0)); } for (const q of [-1, 1]) V.R(q < 0 ? -r(6) : r(3), h.y + r(12), r(3), 1, 0x9c6c50); return; }
-  V.R(-r(3), k.hals - r(6), r(6), r(6) - 1, (x, y) => tona(0xa46a3a, y === k.hals - r(6) ? 1 : x > k.cx ? -1 : 0)); V.R(-r(2), k.hals - r(8), r(4), r(2), 0xc98e52);
+  V.R(-r(4), k.hals - r(3), r(8), r(3), (x, y) => tona(0xf0c84c, y === k.hals - r(3) ? 2 : x > k.cx + r(1) ? -2 : 0)); V.R(-r(3), k.hals - r(6), r(6), r(3), (x) => tona(0xa46a3a, x < k.cx - r(1) ? 1 : x > k.cx + r(1) ? -2 : 0)); V.R(-r(2), k.hals - r(9), r(4), r(3), (x, y) => tona(0xc98e52, y < k.hals - r(8) ? 2 : x > k.cx ? -1 : 0));
 }
 const cache = new Map();
 // färdig canvas: provdockan (eller bara plagget) i valt tyg. Sparas, så att listor går fort
