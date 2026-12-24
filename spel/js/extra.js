@@ -49,7 +49,7 @@ function bildCanvas(stor) {
   g.fillStyle = '#7c4a2a'; g.fillRect(26, 188, 128, 23); g.fillStyle = '#fff4dc'; g.fillRect(28, 190, 124, 19); g.fillStyle = '#5c3a44'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 15px Pixelify'; g.fillText('Fashion Tycoon', 90, 200); return c;
 }
 function bilden() {
-  if (bakom < 0) bakom = M.A.affar; oppna('bilden', L(['Picture', 'Bilden']), `<div class="bildram" data-b="bild"></div><div class="tvaknapp">${knapp('bildram', L(['Change frame', 'Byt ram']), { k: 'ljus' })}${knapp('bildrum', L(['Change room', 'Byt rum']), { k: 'ljus' })}</div>`, (s) => fyll(s, 'bild', bildCanvas(false)), { fot: knapp('bilddela', L(['Share picture', 'Dela bilden']), { k: 'stor gron', ik: 'dela' }) });
+  if (bakom < 0) bakom = M.A.affar; oppna('bilden', L(['Picture', 'Bilden']), `<div class="bildram" data-b="bild"></div><div class="tvaknapp">${knapp('bildram', L(['Change frame', 'Byt ram']), { k: 'ljus' })}${knapp('bildrum', L(['Change room', 'Byt rum']), { k: 'ljus' })}</div>`, (s) => fyll(s, 'bild', bildCanvas(false)), { fot: P.kanDelaBild() ? knapp('bilddela', L(['Share picture', 'Dela bilden']), { k: 'stor gron', ik: 'dela' }) : '' });
 }
 nar({
   garderob, looksparad: () => { if (!M.sparaLook()) return; M.spara(); h('kladsel_sparad', { antal: M.A.garderob.length }); spelaLjud('stjarna'); garderob(); }, lookpa: (d) => { if (!M.taLook(+d.i)) return; M.spara(); spelaLjud('tyg'); uppdateraSal(); stang(); },

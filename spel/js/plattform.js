@@ -150,7 +150,10 @@ export function dela(){
 }
 
 // klädselbilden: filen skrivs till appens cache och delas med iPhones delningsruta. I webbläsaren delas eller laddas den ner.
+// Appen med bygge 2 saknar Filesystem och texten för att spara foton: «Spara bild» i delningsrutan skulle stänga appen. Där visas ingen knapp.
+export const kanDelaBild = () => !native() || !!(plug('Share') && plug('Filesystem') && window.Capacitor.isPluginAvailable?.('Filesystem') !== false);
 export async function delaBild(c){
+  if(!kanDelaBild()) return 'fel';
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')), namn = 'fashion-tycoon.png', S = plug('Share'), F = plug('Filesystem'), avbruten = (e) => /abort|cancel/i.test(String(e?.name || '') + String(e?.message || e?.code || e)); if(!blob) return 'fel';
   if(S && F){ try { const data = await new Promise((ok, nej) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = nej; r.readAsDataURL(blob); }); const { uri } = await F.writeFile({ path: namn, data, directory: 'CACHE' }); await S.share({ title: 'Fashion Tycoon', files: [uri] }); return 'ok'; } catch(e){ return avbruten(e) ? 'avbruten' : 'fel'; } }
   try { const f = new File([blob], namn, { type: 'image/png' }); if(navigator.canShare?.({ files: [f] })){ await navigator.share({ files: [f], title: 'Fashion Tycoon' }); return 'ok'; } } catch(e){ if(avbruten(e)) return 'avbruten'; }
